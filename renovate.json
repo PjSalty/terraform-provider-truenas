@@ -77,13 +77,20 @@
       "labels": ["dependencies", "renovate", "security"],
       "automerge": true,
       "automergeType": "pr"
+    },
+    {
+      "description": "HashiCorp freeze, 2026-12-07. HashiCorp's CI was breached on 2026-12-05 (HCSEC-2026-64) and its release-signing credentials may be stolen. Every HashiCorp update waits for a tick on the Dependency Dashboard and never automerges. This rule stays last so that no automerge rule above can override it. vulnerabilityAlerts.automerge is false for the same reason: Renovate applies vulnerabilityAlerts after packageRules and skips the dashboard for a CVE fix, so a fix still opens at once but waits for a person to merge it. Remove this rule and set that automerge back to true in one change, once HashiCorp confirms its signing keys are rotated and new releases verify against the new key.",
+      "matchPackageNames": ["/(^|\\/)hashicorp\\//i"],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "addLabels": ["hashicorp-hold"]
     }
   ],
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["dependencies", "renovate", "security"],
     "schedule": ["at any time"],
-    "automerge": true,
+    "automerge": false,
     "minimumReleaseAge": null
   },
   "osvVulnerabilityAlerts": true
