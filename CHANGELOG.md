@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `truenas_share_nfs` now clears existing allowed hosts or networks when an update sets the corresponding list to empty.
+
 ## [3.5.0] - 2026-11-23
 
 ### Added
