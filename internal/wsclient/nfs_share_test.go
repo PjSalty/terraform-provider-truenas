@@ -151,6 +151,12 @@ func TestUpdateNFSShare(t *testing.T) {
 		if method != "sharing.nfs.update" {
 			return nil, &RPCError{Code: CodeMethodNotFound, Message: method}
 		}
+		update := params[1].(map[string]interface{})
+		for _, field := range []string{"hosts", "networks"} {
+			if _, exists := update[field]; exists {
+				t.Errorf("unset %s should be omitted from update: %v", field, update)
+			}
+		}
 		return map[string]interface{}{"id": 4, "path": "/mnt/y"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
@@ -160,6 +166,35 @@ func TestUpdateNFSShare(t *testing.T) {
 	}
 	if s.Path != "/mnt/y" {
 		t.Errorf("got %+v", s)
+	}
+}
+
+func TestUpdateNFSShare_clearAccessLists(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ts := NewTestServer(t, func(ctx context.Context, method string, params []interface{}) (interface{}, *RPCError) {
+		if method != "sharing.nfs.update" {
+			return nil, &RPCError{Code: CodeMethodNotFound, Message: method}
+		}
+		update := params[1].(map[string]interface{})
+		for _, field := range []string{"hosts", "networks"} {
+			values, ok := update[field].([]interface{})
+			if !ok || len(values) != 0 {
+				t.Errorf("%s should be an empty array, got %v", field, update[field])
+			}
+		}
+		return map[string]interface{}{"id": 4, "path": "/mnt/y"}, nil
+	})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.UpdateNFSShare(ctx, 4, &types.NFSShareUpdateRequest{
+		Hosts:    []string{},
+		Networks: []string{},
+	})
+	if err != nil {
+		t.Fatalf("UpdateNFSShare: %v", err)
 	}
 }
 

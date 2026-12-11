@@ -38,7 +38,7 @@ type NFSShareUpdateRequest struct {
 	Path         string   `json:"path,omitempty"`
 	Aliases      []string `json:"aliases,omitempty"`
 	Comment      string   `json:"comment,omitempty"`
-	Hosts        []string `json:"hosts,omitempty"`
+	Hosts        []string `json:"hosts,omitzero"`
 	ReadOnly     *bool    `json:"ro,omitempty"`
 	MaprootUser  string   `json:"maproot_user,omitempty"`
 	MaprootGroup string   `json:"maproot_group,omitempty"`
@@ -46,5 +46,5 @@ type NFSShareUpdateRequest struct {
 	MapallGroup  string   `json:"mapall_group,omitempty"`
 	Security     []string `json:"security,omitempty"`
 	Enabled      *bool    `json:"enabled,omitempty"`
-	Networks     []string `json:"networks,omitempty"`
+	Networks     []string `json:"networks,omitzero"`
 }
