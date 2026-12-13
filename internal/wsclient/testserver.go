@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -38,6 +39,7 @@ type TestServer struct {
 	mu          sync.Mutex
 	skipAuth    bool
 	activeConns []*websocket.Conn
+	handlers    sync.WaitGroup
 }
 
 // NewTestServer starts an httptest.Server on a random port that
@@ -67,8 +69,18 @@ type TestServerOptions struct {
 func NewTestServerWithOptions(tb testing.TB, h TestHandler, opts TestServerOptions) *TestServer {
 	tb.Helper()
 	ts := &TestServer{handler: h, tb: tb, skipAuth: opts.SkipAuth}
-	ts.srv = httptest.NewServer(http.HandlerFunc(ts.serveHTTP))
-	tb.Cleanup(func() { ts.srv.Close() })
+
+	// Closing an http.Server leaves WebSocket connections alone, so a handler
+	// could outlive its test and log into it. The test's context is canceled
+	// before the cleanups run, which ends every handler, and the cleanup waits
+	// for them.
+	ts.srv = httptest.NewUnstartedServer(http.HandlerFunc(ts.serveHTTP))
+	ts.srv.Config.BaseContext = func(net.Listener) context.Context { return tb.Context() }
+	ts.srv.Start()
+	tb.Cleanup(func() {
+		ts.srv.Close()
+		ts.handlers.Wait()
+	})
 	return ts
 }
 
@@ -90,6 +102,9 @@ func (ts *TestServer) NewClient(ctx context.Context) (*Client, error) {
 
 // serveHTTP handles the upgrade and the per-frame dispatch loop.
 func (ts *TestServer) serveHTTP(w http.ResponseWriter, r *http.Request) {
+	ts.handlers.Add(1)
+	defer ts.handlers.Done()
+
 	// Sanity: TrueNAS pins the WebSocket path to /api/current. Mirror
 	// that so a test client misconfigured against /api/v2.0 fails fast.
 	if !strings.HasSuffix(r.URL.Path, "/api/current") {

@@ -101,6 +101,44 @@ func TestDocsCoverage(t *testing.T) {
 		len(resources), len(docs), len(examples), docsCoverageFloor)
 }
 
+// TestReadmeListsEverything compares the README tables with the docs, which
+// TestDocsCoverage holds to the code: one row per resource and data source,
+// and no row for something that is gone.
+func TestReadmeListsEverything(t *testing.T) {
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resourceTables, dataSourceTable, found := strings.Cut(string(readme), "\n## Data Sources\n")
+	if !found {
+		t.Fatal("README.md has no \"## Data Sources\" section")
+	}
+	// The row of another table further down would start the same way.
+	dataSourceTable, _, _ = strings.Cut(dataSourceTable, "\n## ")
+
+	row := regexp.MustCompile("(?m)^\\| `truenas_(\\w+)`")
+	for dir, text := range map[string]string{"resources": resourceTables, "data-sources": dataSourceTable} {
+		files, err := filepath.Glob("../../docs/" + dir + "/*.md")
+		if err != nil || len(files) == 0 {
+			t.Fatalf("docs/%s: %d files, %v", dir, len(files), err)
+		}
+		listed := map[string]bool{}
+		for _, m := range row.FindAllStringSubmatch(text, -1) {
+			listed[m[1]] = true
+		}
+		for _, f := range files {
+			name := strings.TrimSuffix(filepath.Base(f), ".md")
+			if !listed[name] {
+				t.Errorf("README.md has no row for truenas_%s (%s)", name, dir)
+			}
+			delete(listed, name)
+		}
+		for name := range listed {
+			t.Errorf("README.md lists truenas_%s, which is not in docs/%s", name, dir)
+		}
+	}
+}
+
 // TestDocsNoPlaceholders scans every committed doc and example file
 // for TODO/FIXME/placeholder markers that would indicate a developer
 // left scaffolding behind. A clean Registry doc has none of these.

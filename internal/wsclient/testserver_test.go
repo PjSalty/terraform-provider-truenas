@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -142,5 +143,37 @@ func TestTestServer_NoHandler(t *testing.T) {
 	}
 	if !strings.Contains(rpcErr.Message, "no handler installed") {
 		t.Errorf("expected 'no handler installed' message, got %q", rpcErr.Message)
+	}
+}
+
+// A handler that still runs when its test is over logs into a finished test,
+// which the race detector reports and the testing package panics on.
+func TestTestServer_handlersEndWithTheTest(t *testing.T) {
+	var running atomic.Bool
+	t.Run("ends in the middle of a call", func(t *testing.T) {
+		started := make(chan struct{})
+		ts := NewTestServer(t, func(ctx context.Context, _ string, _ []interface{}) (interface{}, *RPCError) {
+			running.Store(true)
+			close(started)
+			<-ctx.Done()
+			time.Sleep(20 * time.Millisecond)
+			running.Store(false)
+			return nil, nil
+		})
+		c, err := ts.NewClient(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		go func() {
+			<-started
+			cancel()
+		}()
+		if _, err := c.Call(ctx, "slow.method", nil, CallOptions{}); err == nil {
+			t.Error("a canceled call reported success")
+		}
+	})
+	if running.Load() {
+		t.Error("the handler is still running after its test")
 	}
 }
