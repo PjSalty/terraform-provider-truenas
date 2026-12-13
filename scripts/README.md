@@ -150,6 +150,7 @@ export TRUENAS_URL=https://127.0.0.1:8443
 export TRUENAS_API_KEY="$(cat ~/testbox/api-key)"
 export TRUENAS_INSECURE_SKIP_VERIFY=true TRUENAS_TEST_POOL=test
 export TRUENAS_TEST_POOL_DISKS=spare1,spare2 TRUENAS_TEST_APPS=1
+export TRUENAS_TEST_IFACE=52:54:00:00:00:02
 ./scripts/acc.sh --acc-only
 
 ./scripts/testbox-vm.sh stop ~/testbox
@@ -159,7 +160,8 @@ It needs `qemu-system-x86_64`, `qemu-img`, `socat`, Go and 8 GiB of free
 memory. `image` downloads the installer, checks its SHA-256 and installs
 TrueNAS through the installer's own JSON-RPC API (`cmd/testbox`), so nothing
 is typed on a console. `start` works on overlays, so each run begins from the
-same fresh install, and adds two empty disks for the pool tests. The box listens on loopback only.
+same fresh install, and adds two empty disks for the pool tests and a network
+card without a way out for the interface tests. The box listens on loopback only.
 
 `.github/workflows/acceptance.yml` does the same on GitHub's runners, split
 over six boxes per TrueNAS version with `acc.sh --shard`.

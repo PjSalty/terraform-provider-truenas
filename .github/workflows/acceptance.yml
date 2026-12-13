@@ -75,6 +75,7 @@ jobs:
       TRUENAS_TEST_POOL: test
       TRUENAS_TEST_POOL_DISKS: spare1,spare2
       TRUENAS_TEST_APPS: '1'
+      TRUENAS_TEST_IFACE: '52:54:00:00:00:02'
       # Pinned: without it the test framework downloads the newest release.
       TF_ACC_TERRAFORM_VERSION: 1.17.2
     steps:
