@@ -1,9 +1,9 @@
 # scripts/
 
-Local acceptance test runner for the TrueNAS provider. Major-provider
-projects run their full test suite in CI against a managed test
-environment; this provider runs it locally against an operator-owned
-test TrueNAS so the test pace and the test VM stay under your control.
+Acceptance test runner for the TrueNAS provider. It runs against a test
+TrueNAS of your own, or against a throwaway VM it can build for you (see
+[A throwaway test box](#a-throwaway-test-box)). GitHub's runners use the same
+scripts on every pull request.
 
 ## One-time setup
 
@@ -110,7 +110,7 @@ in your `.envrc.local` if you have multiple.
 
 ## What the runner does NOT do
 
-- It does not push anything anywhere. The runner is purely local.
+- It does not push anything anywhere.
 - It does not modify your test TrueNAS outside the resources the
   acceptance suite explicitly creates and tears down. The sweeper
   (`go test -sweep=all`) cleans up any fixtures the suite leaks on
@@ -137,33 +137,31 @@ right file (without it, `.envrc.local` would clobber the leg's
 TRUENAS_URL and every leg would silently re-test the primary VM).
 Per-leg logs land in `logs/acc-matrix-<version>-<timestamp>.log`.
 
-## Headless test-VM install (no console UI)
+## A throwaway test box
 
-The TrueNAS installer ISO (24.10+) runs a JSON-RPC 2.0 WebSocket API
-alongside the console TUI, which makes fully headless installs
-scriptable:
+No TrueNAS to test against? On Linux with KVM, this builds one and runs the
+suite on it:
 
-1. Boot the VM from the installer ISO (`qm set <id> --boot order=<cd>`
-   then `qm start <id>`).
-2. Find the installer's DHCP address. Probe port 80: the 25.10+/26
-   installer serves an HTML page (HTTP 200) and the WS API at `/ws`;
-   the 25.04 installer has no nginx, the WS API is at `/` and a plain
-   GET returns 405.
-3. Drive the API: `is_adopted` → `adopt` (save the key) →
-   `list_disks` → `install` with
-   `{disks, set_pmbr, authentication: {username, password}}` →
-   `reboot`. Progress arrives as `installation_progress` callbacks.
-4. Flip boot order back to the OS disk and restart the VM.
-5. Bootstrap via the main API (`wss://<ip>/api/current`):
-   `auth.login_ex` with the password → `pool.create` (job) →
-   `api_key.create`. On 25.10+ API keys bind to a username; 25.04
-   takes `{name}` only.
-6. Drop the URL + key into the version's `.envrc.local-*` file and
-   run the matrix.
+```sh
+./scripts/testbox-vm.sh image 27.0.0 ~/testbox   # once per version
+./scripts/testbox-vm.sh start ~/testbox          # a fresh copy
 
-The reference driver scripts used for the 2026-06 v2.0 matrix
-(`tn_headless_install.py`, `tn_postinstall.py`) follow exactly this
-flow with the `websockets` Python package.
+export TRUENAS_URL=https://127.0.0.1:8443
+export TRUENAS_API_KEY="$(cat ~/testbox/api-key)"
+export TRUENAS_INSECURE_SKIP_VERIFY=true TRUENAS_TEST_POOL=test
+./scripts/acc.sh --acc-only
+
+./scripts/testbox-vm.sh stop ~/testbox
+```
+
+It needs `qemu-system-x86_64`, `qemu-img`, `socat`, Go and 8 GiB of free
+memory. `image` downloads the installer, checks its SHA-256 and installs
+TrueNAS through the installer's own JSON-RPC API (`cmd/testbox`), so nothing
+is typed on a console. `start` works on overlays, so each run begins from the
+same fresh install. The box listens on loopback only.
+
+`.github/workflows/acceptance.yml` does the same on GitHub's runners, split
+over six boxes per TrueNAS version with `acc.sh --shard`.
 
 ## Upstream API drift
 

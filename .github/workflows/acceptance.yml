@@ -1,0 +1,99 @@
+name: Acceptance
+
+# The live suite against real TrueNAS systems, one throwaway VM per job. It
+# needs no secret and no test box, so it runs on pull requests from forks too.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'internal/**'
+      - 'cmd/testbox/**'
+      - 'scripts/acc.sh'
+      - 'scripts/lib/**'
+      - 'scripts/testbox-vm.sh'
+      - 'go.mod'
+      - '.github/workflows/acceptance.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acceptance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: image (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        version: &versions ['25.10.8', '27.0.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: testbox
+          key: testbox-${{ matrix.version }}-${{ hashFiles('cmd/testbox/*.go', 'scripts/testbox-vm.sh') }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Set up KVM
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: &kvm |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends qemu-system-x86 qemu-utils socat
+          sudo chmod 0666 /dev/kvm
+      - name: Install TrueNAS ${{ matrix.version }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ./scripts/testbox-vm.sh image '${{ matrix.version }}' testbox
+
+  acceptance:
+    name: acceptance (${{ matrix.version }}, ${{ matrix.shard }}/6)
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        version: *versions
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      TRUENAS_URL: https://127.0.0.1:8443
+      TRUENAS_INSECURE_SKIP_VERIFY: 'true'
+      TRUENAS_TEST_POOL: test
+      # Pinned: without it the test framework downloads the newest release.
+      TF_ACC_TERRAFORM_VERSION: 1.17.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: testbox
+          key: testbox-${{ matrix.version }}-${{ hashFiles('cmd/testbox/*.go', 'scripts/testbox-vm.sh') }}
+          fail-on-cache-miss: true
+      - name: Set up KVM
+        run: *kvm
+      - name: Boot TrueNAS ${{ matrix.version }}
+        run: |
+          ./scripts/testbox-vm.sh start testbox
+          key=$(cat testbox/api-key)
+          echo "::add-mask::${key}"
+          echo "TRUENAS_API_KEY=${key}" >> "${GITHUB_ENV}"
+      - name: Run the tests
+        run: ./scripts/acc.sh --acc-only --shard '${{ matrix.shard }}/6'
