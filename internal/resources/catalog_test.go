@@ -2,7 +2,6 @@ package resources_test
 
 import (
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -11,11 +10,6 @@ import (
 )
 
 func TestAccCatalog_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_CATALOG") == "" {
-		t.Skip("Skipping truenas_catalog acceptance test: set TRUENAS_TEST_CATALOG=1. " +
-			"This test mutates the singleton catalog preferred_trains on the target TrueNAS.")
-	}
-
 	resourceName := "truenas_catalog.test"
 
 	resource.Test(t, resource.TestCase{

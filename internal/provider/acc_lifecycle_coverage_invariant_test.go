@@ -55,9 +55,6 @@ var lifecycleResourceExclusions = map[string]map[string]string{
 	// test is a data-only smoke check, no lifecycle to exercise.
 	"Catalog": {"update": "data-source: TRUENAS catalog is system-managed, only readable",
 		"disappears": "data-source", "import": "data-source"},
-	"Pool": {"update": "data-source: pools are managed out-of-band via TrueNAS itself",
-		"disappears": "data-source", "basic": "data-source: covered via truenas_pool data source",
-		"import": "data-source"},
 
 	// Per-host config singletons, disappears does not apply
 	// (Delete is a no-op reset). _import via the standard

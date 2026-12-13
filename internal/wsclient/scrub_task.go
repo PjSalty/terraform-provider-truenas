@@ -31,8 +31,27 @@ func (c *Client) GetScrubTask(ctx context.Context, id int) (*types.ScrubTask, er
 	return &task, nil
 }
 
+// ListScrubTasks retrieves the scrub tasks of all pools.
+func (c *Client) ListScrubTasks(ctx context.Context) ([]types.ScrubTask, error) {
+	tflog.Trace(ctx, "ListScrubTasks (ws) start")
+
+	result, err := c.Call(ctx, "pool.scrub.query", nil,
+		CallOptions{Read: true, Idempotent: true})
+	if err != nil {
+		return nil, fmt.Errorf("listing scrub tasks: %w", err)
+	}
+
+	var tasks []types.ScrubTask
+	if err := json.Unmarshal(result, &tasks); err != nil {
+		return nil, fmt.Errorf("parsing scrub task list: %w", err)
+	}
+
+	tflog.Trace(ctx, "ListScrubTasks (ws) success")
+	return tasks, nil
+}
+
 // CreateScrubTask creates a new scrub task.
-func (c *Client) CreateScrubTask(ctx context.Context, req *types.ScrubTaskCreateRequest) (*types.ScrubTask, error) {
+func (c *Client) CreateScrubTask(ctx context.Context, req *types.ScrubTaskRequest) (*types.ScrubTask, error) {
 	tflog.Trace(ctx, "CreateScrubTask (ws) start")
 
 	result, err := c.Call(ctx, "pool.scrub.create",
@@ -51,7 +70,7 @@ func (c *Client) CreateScrubTask(ctx context.Context, req *types.ScrubTaskCreate
 }
 
 // UpdateScrubTask updates an existing scrub task.
-func (c *Client) UpdateScrubTask(ctx context.Context, id int, req *types.ScrubTaskUpdateRequest) (*types.ScrubTask, error) {
+func (c *Client) UpdateScrubTask(ctx context.Context, id int, req *types.ScrubTaskRequest) (*types.ScrubTask, error) {
 	tflog.Trace(ctx, "UpdateScrubTask (ws) start")
 
 	result, err := c.Call(ctx, "pool.scrub.update",

@@ -17,7 +17,7 @@ import (
 // sufficient for PlanModifiers / Validators slices nested inside an
 // Attribute. Matches the same pattern used by
 // requires_replace_invariant_test.go.
-var sensitiveAttrBlockRE = regexp.MustCompile(`(?m)^\s*"(password|secret|peersecret|api_key|private_?key|privatekey|dhchap_key|dhchap_ctrl_key|client_secret|smtp_password|webhook_secret|webhook_token|access_key|access_token|refresh_token|bearer_token|v3_password|v3_privpassphrase|passphrase|encryption_key|user_secret)":\s*schema\.\w+Attribute\{((?:[^{}]|\{[^{}]*\})*?)\}`)
+var sensitiveAttrBlockRE = regexp.MustCompile(`(?m)^\s*"(password|secret|peersecret|api_key|private_?key|privatekey|dhchap_key|dhchap_ctrl_key|client_secret|smtp_password|webhook_secret|webhook_token|access_key|access_token|refresh_token|bearer_token|v3_password|v3_privpassphrase|passphrase|encryption_key|encryption_options_json|user_secret)":\s*schema\.\w+Attribute\{((?:[^{}]|\{[^{}]*\})*?)\}`)
 
 // allowedNonSensitiveFields documents attribute names matching the
 // sensitive-name regex that are LEGITIMATELY non-sensitive. The map

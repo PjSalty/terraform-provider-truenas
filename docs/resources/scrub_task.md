@@ -13,6 +13,13 @@ Managed attributes map directly to the TrueNAS SCALE API. Changes are applied
 via the JSON-RPC endpoint on the target system; mutations that cannot be
 represented in-place force a resource replacement as noted below.
 
+TrueNAS creates a weekly scrub with every pool and allows one per pool. While
+that one has its original settings, creating this resource takes it over. If it
+was changed, the create fails and asks you to import it.
+
+Destroying the resource deletes the task, and the pool is then no longer
+scrubbed on a schedule. To pause it, set `enabled = false`.
+
 ## Example Usage
 
 ### Basic
@@ -37,9 +44,9 @@ resource "truenas_scrub_task" "example" {
 
 The following arguments are supported:
 
-* `pool` - (Required) The pool ID to scrub.
-* `threshold` - (Optional) Number of days between scrubs (threshold). Default: `35`.
-* `description` - (Optional) A description for the scrub task. Default: ``.
+* `pool` - (Required) The pool ID to scrub. Changing this attribute forces a new resource to be created.
+* `threshold` - (Optional) Days that must have passed since the last scrub. On a scheduled day before that, TrueNAS skips the scrub. Default: `35`.
+* `description` - (Optional) A description for the scrub task. Default: empty.
 * `enabled` - (Optional) Whether the scrub task is enabled. Default: `true`.
 * `schedule_minute` - (Optional) Cron schedule minute field. Default: `00`.
 * `schedule_hour` - (Optional) Cron schedule hour field. Default: `00`.

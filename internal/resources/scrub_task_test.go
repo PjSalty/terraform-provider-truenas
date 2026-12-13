@@ -13,34 +13,11 @@ import (
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
-// testAccScrubTaskCleanup deletes the existing scrub task for pool 1 if it exists,
-// so the acceptance test can create a new one. Uses the live wsclient
-// (acctest.Client) for the delete; this is acc-only cleanup, so the
-// dial cost is amortised across the full test step.
-func testAccScrubTaskCleanup(t *testing.T) {
-	t.Helper()
-	c, err := acctest.Client()
-	if err != nil {
-		return // best-effort cleanup
-	}
-	ctx, cancel := acctest.Ctx()
-	defer cancel()
-	// Pool 1's scrub task is the canonical "first acc test fixture"
-	//, delete it if it exists. Ignore not-found; it's the expected
-	// state on a clean test instance.
-	if err := c.DeleteScrubTask(ctx, 1); err != nil && !wsclient.IsNotFound(err) {
-		return // best-effort cleanup
-	}
-}
-
 func TestAccScrubTask_basic(t *testing.T) {
 	resourceName := "truenas_scrub_task.test"
 
-	// Delete existing scrub task so we can create a new one
-	testAccScrubTaskCleanup(t)
-
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t); testAccRequireFreeScrubTask(t) },
+		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckScrubTaskDestroy(resourceName),
 		Steps: []resource.TestStep{
@@ -145,11 +122,10 @@ func testAccCheckScrubTaskDisappears(resourceName string) resource.TestCheckFunc
 }
 
 func TestAccScrubTask_disappears(t *testing.T) {
-	testAccScrubTaskCleanup(t)
 	resourceName := "truenas_scrub_task.test"
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t); testAccRequireFreeScrubTask(t) },
+		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckScrubTaskDestroy(resourceName),
 		Steps: []resource.TestStep{

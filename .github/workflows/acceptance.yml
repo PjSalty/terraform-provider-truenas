@@ -73,6 +73,8 @@ jobs:
       TRUENAS_URL: https://127.0.0.1:8443
       TRUENAS_INSECURE_SKIP_VERIFY: 'true'
       TRUENAS_TEST_POOL: test
+      TRUENAS_TEST_POOL_DISKS: spare1,spare2
+      TRUENAS_TEST_APPS: '1'
       # Pinned: without it the test framework downloads the newest release.
       TF_ACC_TERRAFORM_VERSION: 1.17.2
     steps:

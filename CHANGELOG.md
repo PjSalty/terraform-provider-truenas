@@ -89,6 +89,15 @@ The plan shows each of these as a change. Before, the apply failed with
   it warns that all data in the pool is destroyed.
 - `truenas_container`: leaving out `pool` no longer fails with an unknown value
   after the apply.
+- `truenas_scrub_task` could not be created, not even as in its example.
+  TrueNAS creates a scrub with every pool and allows one per pool, so the
+  create failed with "A scrub with this pool already exists". The resource now
+  takes that scrub over while it has its original settings, and otherwise asks
+  you to import it.
+- `truenas_scrub_task`: `threshold = 0` and an emptied `description` now reach
+  TrueNAS, and another `pool` replaces the task. Each of these failed before.
+- `truenas_pool`: `encryption_options_json` can hold a passphrase or key, and
+  was shown in plans. Terraform now hides it. The state file still has it.
 - A create, update or delete no longer fails with "websocket connection lost"
   after a quiet minute. TrueNAS 25.10 closes a connection that is idle for 60
   seconds, for example while Terraform waits for another provider. The provider

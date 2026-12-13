@@ -146,7 +146,8 @@ func (r *PoolResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 					"On 27.0 and newer `pbkdf2iters` must be at least 1300000. " +
 					"Keys are validated against the connected server before the pool is created. " +
 					"Changing a saved value forces a new pool, which destroys all data in it.",
-				Optional: true,
+				Optional:  true,
+				Sensitive: true,
 				PlanModifiers: []planmodifier.String{
 					planmodifiers.JSONEquivalent(),
 					planmodifiers.RequiresReplaceIfChanged(),

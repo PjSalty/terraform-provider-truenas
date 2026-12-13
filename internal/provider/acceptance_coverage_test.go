@@ -10,7 +10,7 @@ import (
 )
 
 // acceptanceCoverageFloor is the minimum number of resource files in
-// internal/resources/ that MUST have a corresponding `_test.go` file
+// internal/resources/ that MUST have a test file (see acceptanceTestSource)
 // containing at least one `func TestAcc...` function.
 //
 // This is the Phase J coverage ratchet. A resource without ANY
@@ -26,16 +26,16 @@ import (
 // plan modifiers regress. They do NOT catch Create/Update/Delete
 // wire-level bugs, but that's the trade-off we accept for resources
 // that need special fixture setup to run a real apply.
-const acceptanceCoverageFloor = 64
+const acceptanceCoverageFloor = 78
 
 // TestAcceptanceTestCoverage walks internal/resources/*.go, identifies
 // every file that declares a resource (via ProviderTypeName + "_..."),
-// and for each one verifies that its sibling `*_test.go` file contains
-// at least one `func TestAcc...` function.
+// and for each one verifies that its test files contain at least one
+// `func TestAcc...` function.
 //
 // Fails on:
-//   - any resource without a matching _test.go
-//   - any _test.go that exists but has no TestAcc function
+//   - any resource without a test file
+//   - any test file that exists but has no TestAcc function
 //   - total coverage dropping below acceptanceCoverageFloor
 //
 // The test is static: it does NOT execute the acceptance tests
@@ -49,14 +49,9 @@ func TestAcceptanceTestCoverage(t *testing.T) {
 
 	for _, rf := range resourceFiles {
 		base := strings.TrimSuffix(filepath.Base(rf), ".go")
-		testPath := filepath.Join(filepath.Dir(rf), base+"_test.go")
-		src, err := os.ReadFile(testPath)
-		if err != nil {
-			if os.IsNotExist(err) {
-				missingTestFile = append(missingTestFile, base)
-				continue
-			}
-			t.Errorf("read %s: %v", testPath, err)
+		src := acceptanceTestSource(t, base)
+		if len(src) == 0 {
+			missingTestFile = append(missingTestFile, base)
 			continue
 		}
 		if !hasTestAccFunc(src) {
@@ -79,7 +74,7 @@ func TestAcceptanceTestCoverage(t *testing.T) {
 	sort.Strings(stubOnly)
 
 	if len(missingTestFile) > 0 {
-		t.Errorf("resources without a *_test.go sibling file:\n  %s",
+		t.Errorf("resources without a test file:\n  %s",
 			strings.Join(missingTestFile, "\n  "))
 	}
 	if len(missingTestAccFunc) > 0 {
@@ -103,6 +98,22 @@ func TestAcceptanceTestCoverage(t *testing.T) {
 	}
 	t.Logf("Acceptance test coverage: %d resources with a real TestAcc (floor %d, %d stub-only)",
 		covered, acceptanceCoverageFloor, len(stubOnly))
+}
+
+// acceptanceTestSource returns the tests of the resource declared in
+// internal/resources/<base>.go: the file next to it, and acc_<base>_test.go in
+// this package.
+func acceptanceTestSource(t *testing.T, base string) []byte {
+	t.Helper()
+	var src []byte
+	for _, path := range []string{"../resources/" + base + "_test.go", "acc_" + base + "_test.go"} {
+		b, err := os.ReadFile(path)
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		src = append(src, b...)
+	}
+	return src
 }
 
 // resourceGoFiles returns the paths of every non-test .go file under

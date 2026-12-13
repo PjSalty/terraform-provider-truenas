@@ -1,7 +1,6 @@
 package resources_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -9,10 +8,6 @@ import (
 )
 
 func TestAccAlertClasses_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_ALERTCLASSES") != "1" {
-		t.Skip("TRUENAS_TEST_ALERTCLASSES=1 not set; skipping (alertclasses is a global singleton)")
-	}
-
 	resourceName := "truenas_alertclasses.test"
 
 	resource.Test(t, resource.TestCase{
