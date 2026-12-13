@@ -277,6 +277,8 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_cronjob`          | System cron job.                              |
 | `truenas_init_script`      | Init/shutdown script hook.                    |
 | `truenas_tunable`          | Kernel sysctl tunable.                        |
+| `truenas_ntp_server`       | Time server.                                  |
+| `truenas_system_security`  | Required NTS, FIPS, STIG, password rules (singleton). |
 | `truenas_service`          | Service enable/start/stop.                    |
 | `truenas_alert_service`    | Alert notification channel.                   |
 | `truenas_alertclasses`     | Alert class severity/policy mapping.          |

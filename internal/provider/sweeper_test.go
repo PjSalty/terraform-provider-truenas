@@ -117,6 +117,10 @@ func init() {
 		Name: "truenas_s3_access_key",
 		F:    sweepS3AccessKeys,
 	})
+	resource.AddTestSweepers("truenas_ntp_server", &resource.Sweeper{
+		Name: "truenas_ntp_server",
+		F:    sweepNTPServers,
+	})
 	resource.AddTestSweepers("truenas_share_smb", &resource.Sweeper{
 		Name: "truenas_share_smb",
 		F:    sweepSMBShares,
@@ -572,6 +576,25 @@ func sweepS3AccessKeys(_ string) error {
 		}
 		err := c.DeleteS3AccessKey(ctx, k.ID)
 		sweepLog("truenas_s3_access_key", "delete", k.Name, err)
+	}
+	return nil
+}
+
+func sweepNTPServers(_ string) error {
+	ctx, cancel := sweepCtx()
+	defer cancel()
+	c := testAccSweeperClient()
+
+	servers, err := c.ListNTPServers(ctx)
+	if err != nil {
+		return fmt.Errorf("listing NTP servers: %w", err)
+	}
+	for _, s := range servers {
+		if !sweeperHasAcctestPrefix(s.Address) {
+			continue
+		}
+		err := c.DeleteNTPServer(ctx, s.ID)
+		sweepLog("truenas_ntp_server", "delete", s.Address, err)
 	}
 	return nil
 }
