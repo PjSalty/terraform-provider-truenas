@@ -27,7 +27,7 @@ func TestAccScrubTaskResource_basic(t *testing.T) {
 		t.Skip(skipMsg)
 	}
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t); testAccRequireFreeScrubTask(t) },
+		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
@@ -69,7 +69,7 @@ func TestAccScrubTaskResource_disappears(t *testing.T) {
 		t.Skip(skipMsg)
 	}
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t); testAccRequireFreeScrubTask(t) },
+		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
@@ -107,13 +107,13 @@ resource "truenas_scrub_task" "test" {
 }
 
 // TestAccScrubTaskResource_update toggles threshold and description
-// across two apply steps to prove the Update path works end-to-end.
+// across apply steps to prove the Update path works end-to-end.
 func TestAccScrubTaskResource_update(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip(skipMsg)
 	}
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t); testAccRequireFreeScrubTask(t) },
+		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
@@ -153,6 +153,27 @@ resource "truenas_scrub_task" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("truenas_scrub_task.test", "threshold", "60"),
 					resource.TestCheckResourceAttr("truenas_scrub_task.test", "description", "updated"),
+				),
+			},
+			{
+				// Zero, an emptied description and the documented schedule.
+				Config: scrubTaskPoolLookup + `
+resource "truenas_scrub_task" "test" {
+  pool            = data.truenas_pool.test.id
+  threshold       = 0
+  schedule_minute = "0"
+  schedule_hour   = "0"
+  schedule_dow    = "0"
+}
+`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("truenas_scrub_task.test", "threshold", "0"),
+					resource.TestCheckResourceAttr("truenas_scrub_task.test", "description", ""),
 				),
 			},
 		},

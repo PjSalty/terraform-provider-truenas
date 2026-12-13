@@ -11,20 +11,11 @@ type ScrubTask struct {
 	Enabled     bool     `json:"enabled"`
 }
 
-// ScrubTaskCreateRequest represents the request to create a scrub task.
-type ScrubTaskCreateRequest struct {
+// ScrubTaskRequest is the body of pool.scrub.create and pool.scrub.update.
+type ScrubTaskRequest struct {
 	Pool        int      `json:"pool"`
 	Threshold   int      `json:"threshold"`
-	Description string   `json:"description,omitempty"`
+	Description string   `json:"description"`
 	Schedule    Schedule `json:"schedule"`
 	Enabled     bool     `json:"enabled"`
-}
-
-// ScrubTaskUpdateRequest represents the request to update a scrub task.
-type ScrubTaskUpdateRequest struct {
-	Pool        int       `json:"pool,omitempty"`
-	Threshold   int       `json:"threshold,omitempty"`
-	Description string    `json:"description,omitempty"`
-	Schedule    *Schedule `json:"schedule,omitempty"`
-	Enabled     *bool     `json:"enabled,omitempty"`
 }

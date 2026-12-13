@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -12,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -53,6 +55,23 @@ type ScrubTaskResourceModel struct {
 	Timeouts    timeouts.Value `tfsdk:"timeouts"`
 }
 
+// request is the model as TrueNAS takes it.
+func (m *ScrubTaskResourceModel) request() *truenas.ScrubTaskRequest {
+	return &truenas.ScrubTaskRequest{
+		Pool:        int(m.Pool.ValueInt64()),
+		Threshold:   int(m.Threshold.ValueInt64()),
+		Description: m.Description.ValueString(),
+		Enabled:     m.Enabled.ValueBool(),
+		Schedule: truenas.Schedule{
+			Minute: m.Minute.ValueString(),
+			Hour:   m.Hour.ValueString(),
+			Dom:    m.Dom.ValueString(),
+			Month:  m.Month.ValueString(),
+			Dow:    m.Dow.ValueString(),
+		},
+	}
+}
+
 func NewScrubTaskResource() resource.Resource {
 	return &ScrubTaskResource{}
 }
@@ -72,10 +91,15 @@ func (r *ScrubTaskResource) Schema(ctx context.Context, _ resource.SchemaRequest
 				},
 			},
 			"pool": schema.Int64Attribute{
-				Description: "The pool ID to scrub.",
+				Description: "The pool ID to scrub. Changing it forces a new task.",
 				Required:    true,
 				Validators: []validator.Int64{
 					int64validator.AtLeast(1),
+				},
+				// A task goes when its pool goes, and every pool comes with
+				// one, so a task can never move to another pool.
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"pool_name": schema.StringAttribute{
@@ -83,10 +107,11 @@ func (r *ScrubTaskResource) Schema(ctx context.Context, _ resource.SchemaRequest
 				Computed:    true,
 			},
 			"threshold": schema.Int64Attribute{
-				Description: "Number of days between scrubs (0-365).",
-				Optional:    true,
-				Computed:    true,
-				Default:     int64default.StaticInt64(35),
+				Description: "Days that must have passed since the last scrub (0-365). On a scheduled day before " +
+					"that, TrueNAS skips the scrub.",
+				Optional: true,
+				Computed: true,
+				Default:  int64default.StaticInt64(35),
 				Validators: []validator.Int64{
 					int64validator.Between(0, 365),
 				},
@@ -168,25 +193,7 @@ func (r *ScrubTaskResource) Create(ctx context.Context, req resource.CreateReque
 	ctx, cancel := planhelpers.WithCreateTimeout(ctx, plan.Timeouts, &resp.Diagnostics)
 	defer cancel()
 
-	createReq := &truenas.ScrubTaskCreateRequest{
-		Pool:        int(plan.Pool.ValueInt64()),
-		Threshold:   int(plan.Threshold.ValueInt64()),
-		Description: plan.Description.ValueString(),
-		Enabled:     plan.Enabled.ValueBool(),
-		Schedule: truenas.Schedule{
-			Minute: plan.Minute.ValueString(),
-			Hour:   plan.Hour.ValueString(),
-			Dom:    plan.Dom.ValueString(),
-			Month:  plan.Month.ValueString(),
-			Dow:    plan.Dow.ValueString(),
-		},
-	}
-
-	tflog.Debug(ctx, "Creating scrub task", map[string]interface{}{
-		"pool": plan.Pool.ValueInt64(),
-	})
-
-	task, err := r.client.CreateScrubTask(ctx, createReq)
+	task, err := r.createOrTakeOver(ctx, plan.request())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Creating Scrub Task",
@@ -200,6 +207,31 @@ func (r *ScrubTaskResource) Create(ctx context.Context, req resource.CreateReque
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
 	tflog.Trace(ctx, "Create ScrubTask success")
+}
+
+// createOrTakeOver creates a scrub task. TrueNAS creates one with every pool
+// and allows no second one, so that task is taken over as long as nobody has
+// changed it.
+func (r *ScrubTaskResource) createOrTakeOver(ctx context.Context, req *truenas.ScrubTaskRequest) (*truenas.ScrubTask, error) {
+	tasks, err := r.client.ListScrubTasks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(tasks, func(t truenas.ScrubTask) bool { return t.Pool == req.Pool })
+	if i < 0 {
+		return r.client.CreateScrubTask(ctx, req)
+	}
+	task := tasks[i]
+	untouched := truenas.ScrubTask{
+		ID: task.ID, Pool: task.Pool, PoolName: task.PoolName, Threshold: 35, Enabled: true,
+		Schedule: truenas.Schedule{Minute: "00", Hour: "00", Dom: "*", Month: "*", Dow: "7"},
+	}
+	if task != untouched {
+		return nil, fmt.Errorf("the pool %q already has scrub task %d, with settings of its own, and TrueNAS allows "+
+			"one per pool. Import it with `terraform import`, or delete it", task.PoolName, task.ID)
+	}
+	tflog.Info(ctx, "Taking over the scrub task TrueNAS created with the pool", map[string]interface{}{"id": task.ID})
+	return r.client.UpdateScrubTask(ctx, task.ID, req)
 }
 
 func (r *ScrubTaskResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -267,24 +299,7 @@ func (r *ScrubTaskResource) Update(ctx context.Context, req resource.UpdateReque
 		return
 	}
 
-	enabled := plan.Enabled.ValueBool()
-	schedule := &truenas.Schedule{
-		Minute: plan.Minute.ValueString(),
-		Hour:   plan.Hour.ValueString(),
-		Dom:    plan.Dom.ValueString(),
-		Month:  plan.Month.ValueString(),
-		Dow:    plan.Dow.ValueString(),
-	}
-
-	updateReq := &truenas.ScrubTaskUpdateRequest{
-		Pool:        int(plan.Pool.ValueInt64()),
-		Threshold:   int(plan.Threshold.ValueInt64()),
-		Description: plan.Description.ValueString(),
-		Enabled:     &enabled,
-		Schedule:    schedule,
-	}
-
-	task, err := r.client.UpdateScrubTask(ctx, id, updateReq)
+	task, err := r.client.UpdateScrubTask(ctx, id, plan.request())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Updating Scrub Task",
