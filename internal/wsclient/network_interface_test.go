@@ -2,7 +2,9 @@ package wsclient
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -399,4 +401,136 @@ func TestDeleteInterface_commitError(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "committing") {
 		t.Errorf("expected commit err, got %v", err)
 	}
+}
+
+// A commit that TrueNAS refuses has left the change staged. Undone, a retry
+// can succeed and the next commit does not apply it.
+func TestUpdateInterface_undoesARefusedCommit(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		undo  *RPCError
+		wants []string
+	}{
+		{name: "undone", wants: []string{"needs an address"}},
+		{
+			name: "undoing it fails", undo: &RPCError{Code: CodeInternalError, Message: "no rollback"},
+			wants: []string{"needs an address", "still staged", "no rollback"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			var calls []string
+			ts := NewTestServer(t, func(_ context.Context, method string, _ []interface{}) (interface{}, *RPCError) {
+				calls = append(calls, method)
+				switch method {
+				case "interface.commit":
+					return nil, &RPCError{Code: CodeInternalError, Message: "needs an address"}
+				case "interface.rollback":
+					return nil, tc.undo
+				}
+				return map[string]interface{}{"id": "vlan5"}, nil
+			})
+			c, _ := ts.NewClient(ctx)
+			_, err := c.UpdateInterface(ctx, "vlan5", &types.NetworkInterfaceUpdateRequest{}, true)
+			if err == nil {
+				t.Fatal("no error")
+			}
+			for _, want := range tc.wants {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error %q does not say %q", err, want)
+				}
+			}
+			if staged := strings.Contains(err.Error(), "still staged"); staged != (tc.undo != nil) {
+				t.Errorf("error %q: says still staged = %v", err, staged)
+			}
+			if got, want := strings.Join(calls, " "), "interface.update interface.commit interface.rollback"; !strings.HasSuffix(got, want) {
+				t.Errorf("calls = %s, want %s at the end", got, want)
+			}
+		})
+	}
+}
+
+// When the connection breaks during the commit, nobody knows whether the
+// change works, and TrueNAS reverts it by itself.
+func TestUpdateInterface_leavesABrokenCommitToTrueNAS(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	var (
+		mu    sync.Mutex
+		calls []string
+		ts    *TestServer
+	)
+	ts = NewTestServer(t, func(_ context.Context, method string, _ []interface{}) (interface{}, *RPCError) {
+		mu.Lock()
+		calls = append(calls, method)
+		mu.Unlock()
+		if method == "interface.commit" {
+			ts.CloseConnection()
+		}
+		return map[string]interface{}{"id": "vlan5"}, nil
+	})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.UpdateInterface(ctx, "vlan5", &types.NetworkInterfaceUpdateRequest{}, true); !errors.Is(err, ErrConnectionLost) {
+		t.Fatalf("error = %v, want a lost connection", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got, want := strings.Join(calls, " "), "interface.update interface.commit"; !strings.HasSuffix(got, want) {
+		t.Errorf("calls = %s, want %s at the end", got, want)
+	}
+}
+
+// TrueNAS has one set of staged changes, and Terraform changes interfaces in
+// parallel. One change must be checked in before the next is staged.
+func TestInterfaceChangesDoNotMix(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var (
+		mu     sync.Mutex
+		staged string
+	)
+	ts := NewTestServer(t, func(_ context.Context, method string, _ []interface{}) (interface{}, *RPCError) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch method {
+		case "interface.create", "interface.update", "interface.delete":
+			if staged != "" {
+				t.Errorf("%s while %s was staged", method, staged)
+			}
+			staged = method
+		case "interface.checkin":
+			staged = ""
+		case "interface.commit":
+			mu.Unlock()
+			time.Sleep(20 * time.Millisecond)
+			mu.Lock()
+		}
+		return map[string]interface{}{"id": "br0"}, nil
+	})
+	c, _ := ts.NewClient(ctx)
+	var wg sync.WaitGroup
+	for _, change := range []func() error{
+		func() error {
+			_, err := c.CreateInterface(ctx, &types.NetworkInterfaceCreateRequest{Type: "BRIDGE"}, true)
+			return err
+		},
+		func() error {
+			_, err := c.UpdateInterface(ctx, "br1", &types.NetworkInterfaceUpdateRequest{}, true)
+			return err
+		},
+		func() error { return c.DeleteInterface(ctx, "br2", true) },
+	} {
+		wg.Go(func() {
+			for range 3 {
+				if err := change(); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+	}
+	wg.Wait()
 }

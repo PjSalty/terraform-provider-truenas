@@ -3,6 +3,7 @@ package wsclient
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -11,10 +12,12 @@ import (
 )
 
 // JSON-RPC method namespace for network interfaces:
-//   interface.{query,get_instance,create,update,delete,commit,checkin}.
+//   interface.{query,get_instance,create,update,delete,commit,checkin,rollback}.
 //
 // As with the REST client, Create/Update/Delete drive the staged commit
-// workflow (commit + checkin) so callers see a synchronous API.
+// workflow (commit + checkin) so callers see a synchronous API. TrueNAS has one
+// set of staged changes for all interfaces, so each holds interfaceMu from its
+// change until that is checked in.
 
 // commitAndCheckin applies any pending interface changes and acknowledges them.
 // When rollback is true the commit arms the middleware-default 60-second
@@ -24,6 +27,11 @@ import (
 // When rollback is false the commit is applied immediately with no rollback
 // window, faster but riskier because a bad change cannot be recovered
 // automatically.
+//
+// A commit that TrueNAS refuses leaves the change staged, where a retry finds
+// the interface in use and the next commit applies it, so it is undone. When
+// the connection broke instead, the outcome is unknown, and the rollback window
+// is there for that.
 func (c *Client) commitAndCheckin(ctx context.Context, rollback bool) error {
 	commitReq := &types.InterfaceCommitRequest{
 		Rollback:       rollback,
@@ -31,7 +39,15 @@ func (c *Client) commitAndCheckin(ctx context.Context, rollback bool) error {
 	}
 	if _, err := c.Call(ctx, "interface.commit",
 		[]interface{}{commitReq}, CallOptions{}); err != nil {
-		return fmt.Errorf("committing interface changes: %w", err)
+		err = fmt.Errorf("committing interface changes: %w", err)
+		var refused *RPCError
+		if !errors.As(err, &refused) {
+			return err
+		}
+		if _, undoErr := c.Call(ctx, "interface.rollback", nil, CallOptions{Idempotent: true}); undoErr != nil {
+			return fmt.Errorf("%w. The change is still staged on TrueNAS, because undoing it failed too: %w", err, undoErr)
+		}
+		return err
 	}
 	if !rollback {
 		return nil
@@ -81,6 +97,8 @@ func (c *Client) ListInterfaces(ctx context.Context) ([]types.NetworkInterface, 
 // and applies the change via commit + checkin.
 func (c *Client) CreateInterface(ctx context.Context, req *types.NetworkInterfaceCreateRequest, rollback bool) (*types.NetworkInterface, error) {
 	tflog.Trace(ctx, "CreateInterface (ws) start")
+	c.interfaceMu.Lock()
+	defer c.interfaceMu.Unlock()
 
 	result, err := c.Call(ctx, "interface.create",
 		[]interface{}{req}, CallOptions{})
@@ -105,6 +123,8 @@ func (c *Client) CreateInterface(ctx context.Context, req *types.NetworkInterfac
 // the change via commit + checkin.
 func (c *Client) UpdateInterface(ctx context.Context, id string, req *types.NetworkInterfaceUpdateRequest, rollback bool) (*types.NetworkInterface, error) {
 	tflog.Trace(ctx, "UpdateInterface (ws) start")
+	c.interfaceMu.Lock()
+	defer c.interfaceMu.Unlock()
 
 	result, err := c.Call(ctx, "interface.update",
 		[]interface{}{id, req}, CallOptions{})
@@ -129,6 +149,8 @@ func (c *Client) UpdateInterface(ctx context.Context, id string, req *types.Netw
 // via commit + checkin.
 func (c *Client) DeleteInterface(ctx context.Context, id string, rollback bool) error {
 	tflog.Trace(ctx, "DeleteInterface (ws) start")
+	c.interfaceMu.Lock()
+	defer c.interfaceMu.Unlock()
 
 	if _, err := c.Call(ctx, "interface.delete",
 		[]interface{}{id}, CallOptions{}); err != nil {

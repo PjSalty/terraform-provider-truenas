@@ -124,6 +124,10 @@ type Client struct {
 	// is done, so one caller reconnects and the others wait for it.
 	reconnectMu sync.Mutex
 
+	// interfaceMu is held while a network interface change is staged and
+	// committed, see network_interface.go.
+	interfaceMu sync.Mutex
+
 	// nextID is a monotonic counter for JSON-RPC request IDs. Atomic
 	// because Call() is concurrent.
 	nextID atomic.Uint64
