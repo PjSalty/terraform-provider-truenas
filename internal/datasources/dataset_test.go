@@ -85,6 +85,27 @@ func TestDatasetDataSource_Read_Success(t *testing.T) {
 	}
 }
 
+// TrueNAS 25.10 and newer keep the comment with the user properties and leave
+// the top-level field null or out of the reply.
+func TestDatasetDataSource_Read_CommentInUserProperties(t *testing.T) {
+	c := newWSServer(t.Context(), t, wsReturn(truenas.DatasetResponse{
+		ID: "tank/a", Name: "a", Pool: "tank", Type: "FILESYSTEM",
+		UserProperties: map[string]*truenas.PropertyValue{"comments": {Value: "kept"}},
+	}))
+	ds := NewDatasetDataSource().(*DatasetDataSource)
+	ds.client = c
+
+	resp := callRead(context.Background(), ds, buildConfig(t.Context(), t, ds, map[string]tftypes.Value{"id": strVal("tank/a")}))
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Read: %v", resp.Diagnostics)
+	}
+	var got DatasetDataSourceModel
+	resp.State.Get(context.Background(), &got)
+	if got.Comments.ValueString() != "kept" {
+		t.Errorf("comments = %v, want kept", got.Comments)
+	}
+}
+
 func TestDatasetDataSource_Read_MinimalFields(t *testing.T) {
 	// Only required fields populated, none of the property pointers set.
 	c := newWSServer(t.Context(), t, wsReturn(truenas.DatasetResponse{

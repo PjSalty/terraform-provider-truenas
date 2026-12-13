@@ -200,7 +200,7 @@ func parseLoginExResult(result json.RawMessage) error {
 	case "EXPIRED":
 		return errors.New("auth.login_ex: the API key or account credential has expired")
 	case "DENIED":
-		// New in TrueNAS 26.0. The credential is valid but is not allowed
+		// New in TrueNAS 27.0. The credential is valid but is not allowed
 		// to use the API, which is a different fix from a wrong key: the
 		// account needs API access, not new credentials. Before this case
 		// existed it fell through to "unexpected response_type", which

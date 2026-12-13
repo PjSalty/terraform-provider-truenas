@@ -106,14 +106,14 @@ func (r *SMBConfigResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			// made the planned value always known-and-false, so
 			// buildUpdateRequest emitted enable_smb1 on EVERY apply,
 			// including the reset path, for users who never set it. On
-			// TrueNAS 26.0 that key is a hard ValidationError, so the
+			// TrueNAS 27.0 that key is a hard ValidationError, so the
 			// static default is what turned "user does not care about
 			// SMB1" into "every apply fails". UseStateForUnknown supplies
 			// the refreshed server value instead.
 			"enable_smb1": schema.BoolAttribute{
 				Description: "Enable SMB1 protocol support. Deprecated: use `minimum_protocol` instead. " +
 					"`true` is equivalent to `minimum_protocol = \"SMB1\"`, `false` to `\"SMB2\"`.",
-				DeprecationMessage: "Use minimum_protocol instead. TrueNAS 26.0 replaced enable_smb1 with " +
+				DeprecationMessage: "Use minimum_protocol instead. TrueNAS 27.0 replaced enable_smb1 with " +
 					"minimum_protocol; set minimum_protocol = \"SMB1\" or \"SMB2\".",
 				Optional: true,
 				Computed: true,
@@ -129,7 +129,7 @@ func (r *SMBConfigResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			// boolean on TrueNAS 25.10 and older.
 			"minimum_protocol": schema.StringAttribute{
 				Description: "Minimum SMB protocol version the server will negotiate " +
-					"(`SMB1`, `SMB2`, or `SMB3`). `SMB3` requires TrueNAS 26.0 or newer.",
+					"(`SMB1`, `SMB2`, or `SMB3`). `SMB3` requires TrueNAS 27.0 or newer.",
 				Optional: true,
 				Computed: true,
 				PlanModifiers: []planmodifier.String{
@@ -140,12 +140,12 @@ func (r *SMBConfigResource) Schema(ctx context.Context, _ resource.SchemaRequest
 					stringvalidator.ConflictsWith(path.MatchRoot("enable_smb1")),
 				},
 			},
-			// New in TrueNAS 26.0. Version-gated the same way as
-			// minimum_protocol: the pre-26 models are extra="forbid", so the
+			// New in TrueNAS 27.0. Version-gated the same way as
+			// minimum_protocol: the pre-27 models are extra="forbid", so the
 			// key must not reach an older server.
 			"search_protocols": schema.ListAttribute{
 				Description: "Extra search protocols the SMB server answers. Currently only " +
-					"`SPOTLIGHT` (macOS Spotlight). Requires TrueNAS 26.0 or newer.",
+					"`SPOTLIGHT` (macOS Spotlight). Requires TrueNAS 27.0 or newer.",
 				ElementType: types.StringType,
 				Optional:    true,
 				Computed:    true,
@@ -338,7 +338,7 @@ func (r *SMBConfigResource) Delete(ctx context.Context, req resource.DeleteReque
 	description := "TrueNAS Server"
 	// SMB2 is middleware's own default for the new column (plugins/smb.py)
 	// and is what the legacy enable_smb1=false mapped to, so this resets to
-	// exactly the same state as before on 25.10 while also being valid on 26.
+	// exactly the same state as before on 25.10 while also being valid on 27.
 	minProto := truenas.SMBProtocolSMB2
 	unixcharset := "UTF-8"
 	aaplExtensions := false

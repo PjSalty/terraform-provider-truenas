@@ -103,7 +103,7 @@ func TestResourceRegistrationMatchesFilesystem(t *testing.T) {
 		"NVMetPortSubsys":      "nvmet_port_subsys",
 		"NVMetGlobal":          "nvmet_global",
 		"NFSShare":             "share_nfs",
-		// WebShare, the share protocol TrueNAS added in 26.0.
+		// WebShare, the share protocol TrueNAS added in 27.0.
 		"Webshare":              "share_webshare",
 		"LXCConfig":             "lxc_config",
 		"Disk":                  "disk",

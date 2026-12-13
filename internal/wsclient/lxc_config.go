@@ -12,7 +12,7 @@ import (
 
 // JSON-RPC methods for the LXC container configuration: lxc.{config,update}.
 //
-// The lxc namespace is new in TrueNAS 26.0 and absent on 25.10 and older,
+// The lxc namespace is new in TrueNAS 27.0 and absent on 25.10 and older,
 // so a method-not-found here means "this server is too old" rather than a
 // typo. It is translated for the same reason as sharing.webshare: a bare
 // -32601 names only the method.
@@ -21,7 +21,7 @@ func errLXCUnsupported(err error, what string) error {
 	if !isMethodUnknown(err) {
 		return err
 	}
-	return fmt.Errorf("%s: LXC containers require TrueNAS 26.0 or newer. "+
+	return fmt.Errorf("%s: LXC containers require TrueNAS 27.0 or newer. "+
 		"This server has no lxc namespace, so truenas_lxc_config cannot be used "+
 		"against it (%w)", what, err)
 }

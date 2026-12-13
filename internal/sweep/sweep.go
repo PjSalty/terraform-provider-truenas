@@ -8,7 +8,7 @@
 // I/O, via internal/wsclient. It used to issue HTTP GETs against
 // /api/v2.0 instead, on the reasoning that the collection-list
 // endpoints had no typed wsclient equivalent and it was not worth
-// dragging a REST client in for a handful of GETs. TrueNAS 26.0
+// dragging a REST client in for a handful of GETs. TrueNAS 27.0
 // removed the REST API, so those GETs answer 404, and because the
 // plugin-testing framework aborts a sweep run on the first sweeper
 // error, one dead call stopped every later sweeper from running.
@@ -72,7 +72,7 @@ func DatasetIsAcctest(id string) bool {
 // QueryList calls a JSON-RPC "<namespace>.query" method and unmarshals
 // the result into out.
 //
-// This replaced an HTTP GET against /api/v2.0. TrueNAS 26.0 removed the
+// This replaced an HTTP GET against /api/v2.0. TrueNAS 27.0 removed the
 // REST API outright: every such request answers 404, which made the
 // sweeper that hit it return an error, and the plugin-testing framework
 // aborts the whole sweep run on the first sweeper error. One dead REST

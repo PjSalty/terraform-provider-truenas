@@ -346,29 +346,25 @@ example under `examples/data-sources/<name>/data-source.tf`.
 
 | Provider Version | TrueNAS SCALE | Terraform | Go (build) |
 | ---------------- | ------------- | --------- | ---------- |
-| `2.0.x`          | **25.10+** (full) · 25.04 (partial) · 26.0-BETA (tracked) | `>= 1.5` | `>= 1.26` |
+| `2.0` and newer  | **25.10 and 27.0** (full) · 25.04 (partial) | `>= 1.5` | `>= 1.26` |
 | `1.10.x`         | 24.04 – 25.04 | `>= 1.0`  | `>= 1.23`  |
 | `0.4.x`          | 24.04 – 25.10 | `>= 1.0`  | `>= 1.23`  |
 | `0.3.x`          | 24.04 – 25.04 | `>= 1.0`  | `>= 1.23`  |
 | `0.1.x`          | 24.04         | `>= 1.0`  | `>= 1.22`  |
 
-v2.0 is validated against live instances of each line:
+The acceptance suite runs against a live TrueNAS of each supported line:
 
-- **SCALE 25.10**, fully supported; the complete acceptance suite
-  passes (147/147).
+- **25.10 and 27.0**, fully supported. Changes to the code are tested on
+  throwaway 25.10 and 27.0 VMs on GitHub's runners, see
+  [scripts/README.md](scripts/README.md#a-throwaway-test-box). TrueNAS 27.0
+  is the release that was in beta as 26.0. It removes the REST API, so the
+  v1.x line cannot work there at all.
 - **SCALE 25.04**, works for the common surface (126/141), but
   several resources model APIs that don't exist there: `nvmet_*`
   (NVMe-oF arrived in 25.10), the unified `truenas_directory_services`
   resource, the 25.10 SMB share `purpose` vocabulary, and some
   `alert_service` types. If you need those resources on 25.04, stay on
   `1.10.x` until you upgrade SCALE.
-- **SCALE 26.0.0-BETA.1**, the full acceptance suite passes: 351 of 351
-  acceptance tests that run, 0 failures, with 31 skipped for documented
-  prerequisites (a KMIP server, a second NIC, an app catalog with seeded
-  images, an enterprise licence). Measured 2026-08-27 against a live box.
-  Four of those skips are optional env gates that also pass when enabled,
-  see the acceptance test section below. Note 26.0 removes the REST API
-  entirely, so the v1.x line cannot work there at all.
 
 ## Development
 

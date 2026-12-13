@@ -109,7 +109,7 @@ func (r *ContainerDeviceResource) Schema(ctx context.Context, _ resource.SchemaR
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true}),
 		},
 		Description: "Manages a device attached to an LXC container on TrueNAS SCALE. Container devices " +
-			"are introduced in TrueNAS 26.0; this resource cannot be used against 25.10 or older, which " +
+			"are introduced in TrueNAS 27.0; this resource cannot be used against 25.10 or older, which " +
 			"have no container.device namespace. Exactly one of filesystem, gpu, nic or usb must be set.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

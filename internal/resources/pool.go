@@ -125,11 +125,11 @@ func (r *PoolResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
-			// New in TrueNAS 26.0. Create-only, like the other pool
+			// New in TrueNAS 27.0. Create-only, like the other pool
 			// topology inputs, hence RequiresReplace.
 			"force_topology": schema.BoolAttribute{
 				Description: "Bypass topology policy validation, allowing data vdevs that differ in " +
-					"type or width from the rest of the pool. Requires TrueNAS 26.0 or newer; it is " +
+					"type or width from the rest of the pool. Requires TrueNAS 27.0 or newer; it is " +
 					"only sent when set, so leaving it unset is safe on any version. Changing it " +
 					"forces a new pool.",
 				Optional: true,
@@ -140,8 +140,8 @@ func (r *PoolResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 			"encryption_options_json": schema.StringAttribute{
 				Description: "Optional encryption options as a raw JSON object " +
 					"(generate_key, passphrase, key, pbkdf2iters). " +
-					"`algorithm` is accepted only on TrueNAS 25.10 and older; it was removed in 26.0. " +
-					"On 26.0 and newer `pbkdf2iters` must be at least 1300000. " +
+					"`algorithm` is accepted only on TrueNAS 25.10 and older; it was removed in 27.0. " +
+					"On 27.0 and newer `pbkdf2iters` must be at least 1300000. " +
 					"Keys are validated against the connected server before the pool is created.",
 				Optional: true,
 				PlanModifiers: []planmodifier.String{
@@ -244,7 +244,7 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if !plan.Encryption.IsNull() && !plan.Encryption.IsUnknown() {
 		createReq.Encryption = plan.Encryption.ValueBool()
 	}
-	// Only sent when explicitly set. The field does not exist before 26.0
+	// Only sent when explicitly set. The field does not exist before 27.0
 	// and those models reject unknown keys, so an unset attribute must emit
 	// nothing rather than a default false.
 	if !plan.ForceTopology.IsNull() && !plan.ForceTopology.IsUnknown() {

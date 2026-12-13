@@ -34,8 +34,10 @@ type NVMetGlobalUpdateRequest struct {
 
 // NVMetHost represents an NVMe-oF host (initiator NQN).
 type NVMetHost struct {
-	ID            int     `json:"id"`
-	Hostnqn       string  `json:"hostnqn"`
+	ID      int    `json:"id"`
+	Hostnqn string `json:"hostnqn"`
+	// New in TrueNAS 27.0, nil on a server without it.
+	Description   *string `json:"description,omitempty"`
 	DhchapKey     *string `json:"dhchap_key,omitempty"`
 	DhchapCtrlKey *string `json:"dhchap_ctrl_key,omitempty"`
 	DhchapDhgroup *string `json:"dhchap_dhgroup,omitempty"`
@@ -45,6 +47,7 @@ type NVMetHost struct {
 // NVMetHostCreateRequest represents the request to create an NVMe-oF host.
 type NVMetHostCreateRequest struct {
 	Hostnqn       string  `json:"hostnqn"`
+	Description   *string `json:"description,omitempty"`
 	DhchapKey     *string `json:"dhchap_key,omitempty"`
 	DhchapCtrlKey *string `json:"dhchap_ctrl_key,omitempty"`
 	DhchapDhgroup *string `json:"dhchap_dhgroup,omitempty"`
@@ -54,6 +57,7 @@ type NVMetHostCreateRequest struct {
 // NVMetHostUpdateRequest represents the request to update an NVMe-oF host.
 type NVMetHostUpdateRequest struct {
 	Hostnqn       *string `json:"hostnqn,omitempty"`
+	Description   *string `json:"description,omitempty"`
 	DhchapKey     *string `json:"dhchap_key,omitempty"`
 	DhchapCtrlKey *string `json:"dhchap_ctrl_key,omitempty"`
 	DhchapDhgroup *string `json:"dhchap_dhgroup,omitempty"`

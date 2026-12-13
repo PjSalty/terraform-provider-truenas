@@ -2,7 +2,7 @@
 page_title: "truenas_lxc_config Resource - terraform-provider-truenas"
 subcategory: "Virtualization"
 description: |-
-  Manages the system-wide LXC container configuration on TrueNAS SCALE. Singleton resource; requires TrueNAS 26.0 or newer.
+  Manages the system-wide LXC container configuration on TrueNAS SCALE. Singleton resource; requires TrueNAS 27.0 or newer.
 ---
 
 # truenas_lxc_config (Resource)
@@ -13,7 +13,7 @@ networking.
 
 This resource is a **singleton**, TrueNAS has exactly one LXC configuration.
 
-~> **Requires TrueNAS 26.0 or newer.** The `lxc` API namespace does not exist on
+~> **Requires TrueNAS 27.0 or newer.** The `lxc` API namespace does not exist on
 25.10 or earlier. Against an older server every operation fails with a
 diagnostic naming the required version rather than an opaque method-not-found.
 

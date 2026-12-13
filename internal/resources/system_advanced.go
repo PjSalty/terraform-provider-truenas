@@ -103,6 +103,7 @@ type SystemAdvancedResourceModel struct {
 	Uploadcrash        types.Bool     `tfsdk:"uploadcrash"`
 	Anonstats          types.Bool     `tfsdk:"anonstats"`
 	Overprovision      types.Int64    `tfsdk:"overprovision"`
+	Nvidia             types.Bool     `tfsdk:"nvidia"`
 	Timeouts           timeouts.Value `tfsdk:"timeouts"`
 }
 
@@ -274,6 +275,9 @@ func (r *SystemAdvancedResource) Schema(ctx context.Context, _ resource.SchemaRe
 				"TrueNAS applies it when it creates a pool with log devices, not to existing pools. `0` "+
 				"disables it. A fresh TrueNAS has it unset (null), and the API cannot set it back to null, "+
 				"so a configuration cannot return to that state; it only reads back as `0`.", 0),
+			"nvidia": systemAdvancedBool("Load the NVIDIA GPU driver, for apps and containers. A change restarts the " +
+				"apps service. TrueNAS refuses to switch it off while a running container uses an NVIDIA GPU. " +
+				"TrueNAS defaults to `false`. Requires TrueNAS 27.0 or newer; null on an older server."),
 		},
 	}
 }
@@ -423,6 +427,7 @@ func (r *SystemAdvancedResource) updateRequest(ctx context.Context, plan *System
 		SyslogAudit:        systemAdvancedBoolPtr(plan.SyslogAudit),
 		KdumpEnabled:       systemAdvancedBoolPtr(plan.KdumpEnabled),
 		KernelExtraOptions: systemAdvancedStringPtr(plan.KernelExtraOptions),
+		Nvidia:             systemAdvancedBoolPtr(plan.Nvidia),
 	}
 
 	if !plan.Syslogservers.IsNull() && !plan.Syslogservers.IsUnknown() {
@@ -483,6 +488,7 @@ func systemAdvancedSetModel(model *SystemAdvancedResourceModel, cfg *truenas.Sys
 	model.Uploadcrash = types.BoolValue(cfg.Uploadcrash)
 	model.Anonstats = types.BoolValue(cfg.Anonstats)
 	model.Overprovision = overprovision
+	model.Nvidia = types.BoolPointerValue(cfg.Nvidia)
 }
 
 func (r *SystemAdvancedResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

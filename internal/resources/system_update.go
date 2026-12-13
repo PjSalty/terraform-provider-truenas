@@ -390,7 +390,7 @@ type systemUpdateModelV0 struct {
 // auto_download maps cleanly onto autocheck: same meaning, renamed by
 // upstream when the update service became a config service.
 //
-// train has NO successor. TrueNAS 26.0 replaced release trains with update
+// train has NO successor. TrueNAS 27.0 replaced release trains with update
 // profiles, and a stored train name is not a valid profile. It is therefore
 // dropped rather than copied, leaving profile empty so the next refresh
 // adopts whatever the system actually has. Copying it across would produce a

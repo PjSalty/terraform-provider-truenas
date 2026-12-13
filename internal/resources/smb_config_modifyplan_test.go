@@ -22,7 +22,7 @@ func TestSMBConfigResource_ModifyPlan_derivesProtocolFromLegacyBool(t *testing.T
 		smb1 bool
 		want string
 	}{
-		// Same mapping middleware's own 26.0 migration uses.
+		// Same mapping middleware's own 27.0 migration uses.
 		{"true becomes SMB1", true, truenas.SMBProtocolSMB1},
 		{"false becomes SMB2", false, truenas.SMBProtocolSMB2},
 	}
@@ -104,7 +104,7 @@ func TestSMBConfigResource_ModifyPlan_destroyIsANoop(t *testing.T) {
 
 // buildUpdateRequest must never look at the deprecated attribute. If it did,
 // a plan carrying only enable_smb1 (which cannot happen after ModifyPlan, but
-// would if the two ever drifted) would send the legacy key to a 26.0 box.
+// would if the two ever drifted) would send the legacy key to a 27.0 box.
 func TestSMBConfigResource_BuildUpdateRequest_onlyReadsProtocol(t *testing.T) {
 	r := &SMBConfigResource{}
 	req := r.buildUpdateRequest(context.Background(), &SMBConfigResourceModel{
@@ -115,7 +115,7 @@ func TestSMBConfigResource_BuildUpdateRequest_onlyReadsProtocol(t *testing.T) {
 	}
 }
 
-// --- search_protocols, new in TrueNAS 26.0 ---
+// --- search_protocols, new in TrueNAS 27.0 ---
 
 func TestSMBConfigResource_searchProtocolsRoundTrip(t *testing.T) {
 	ctx := context.Background()

@@ -2,17 +2,22 @@
 page_title: "truenas_share_webshare Resource - terraform-provider-truenas"
 subcategory: "Sharing"
 description: |-
-  Manages a WebShare share on TrueNAS SCALE. WebShare is the browser-based share protocol introduced in TrueNAS 26.0.
+  Manages a WebShare share on TrueNAS SCALE. WebShare is the browser-based share protocol introduced in TrueNAS 27.0.
 ---
 
 # truenas_share_webshare (Resource)
 
 Manages a WebShare share on TrueNAS SCALE.
 
-~> **Requires TrueNAS 26.0 or newer.** WebShare was introduced in 26.0 and the
+~> **Requires TrueNAS 27.0 or newer.** WebShare was introduced in 27.0 and the
 `sharing.webshare` API namespace does not exist on 25.10 or earlier. Against an
 older server every operation fails with a diagnostic naming the required
 version, rather than an opaque method-not-found.
+
+~> **Needs a license for WebShare.** TrueNAS 27.0 creates or enables a share
+only on a system licensed for the feature, and otherwise answers "This system
+is not licensed to use the Webshare feature". A share that already exists can
+still be disabled or deleted without it.
 
 ## Example Usage
 

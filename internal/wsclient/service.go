@@ -13,11 +13,11 @@ import (
 // JSON-RPC method namespace for system services:
 // service.{query, get_instance, update, control}.
 //
-// service.start and service.stop were removed in TrueNAS 26.0. In 25.10.5
-// they carried removed_in="v26.04"; on 26.0 they are @private, and a
+// service.start and service.stop were removed in TrueNAS 27.0. In 25.10.5
+// they carried removed_in="v27.04"; on 27.0 they are @private, and a
 // @private method is registered on no endpoint at all, so pinning an
 // older API version does not bring them back. service.control is the
-// replacement and exists in 25.10.5, 26.0 and 27.0 alike, so the single
+// replacement and exists in 25.10.5 and 27.0 alike, so the single
 // call path below is correct on every train we support.
 
 // ListServices retrieves all services.
@@ -144,8 +144,8 @@ func legacyServiceMethod(verb string) string {
 // Version coverage, which is why the fallback exists:
 //
 //	25.04 and older : service.start/stop only, NO service.control
-//	25.10.0 - 25.10.x: both (start/stop marked removed_in="v26.04")
-//	26.0 and newer  : service.control only, start/stop are @private
+//	25.10.0 - 25.10.x: both (start/stop marked removed_in="v27.04")
+//	27.0 and newer  : service.control only, start/stop are @private
 //
 // So neither method alone covers the range the provider supports. Trying
 // control first means every currently supported release takes the modern

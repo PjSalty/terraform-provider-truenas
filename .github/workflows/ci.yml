@@ -158,7 +158,7 @@ jobs:
   # Nothing else here can see that: the code compiles, the unit tests use
   # fakes, and no live TrueNAS is in CI, so a removal is only observable
   # against upstream's own API definitions. service.start/service.stop
-  # went @private in 26.0 and this repo kept calling them until someone
+  # went @private in 27.0 and this repo kept calling them until someone
   # noticed by hand.
   #
   # Rides the same weekly schedule as govulncheck for the same reason: a

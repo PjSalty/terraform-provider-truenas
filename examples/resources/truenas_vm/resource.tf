@@ -9,4 +9,7 @@ resource "truenas_vm" "example" {
   autostart        = true
   time             = "LOCAL"
   shutdown_timeout = 90
+
+  # TrueNAS 27.0 or newer.
+  # video_model = "VIRTIO"
 }

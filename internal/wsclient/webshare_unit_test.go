@@ -110,7 +110,7 @@ func TestWebshareCRUD(t *testing.T) {
 	})
 }
 
-// The whole namespace is absent before 26.0. A bare -32601 names only the
+// The whole namespace is absent before 27.0. A bare -32601 names only the
 // method, so every entry point translates it into something actionable.
 func TestWebshare_methodNotFoundExplainsVersion(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -143,7 +143,7 @@ func TestWebshare_methodNotFoundExplainsVersion(t *testing.T) {
 			if err == nil {
 				t.Fatal("a missing namespace was treated as success")
 			}
-			if !strings.Contains(err.Error(), "26.0") {
+			if !strings.Contains(err.Error(), "27.0") {
 				t.Errorf("diagnostic should name the required version, got: %v", err)
 			}
 		})
@@ -163,7 +163,7 @@ func TestWebshare_otherErrorsNotBlamedOnVersion(t *testing.T) {
 	if err == nil {
 		t.Fatal("an error was swallowed")
 	}
-	if strings.Contains(err.Error(), "26.0") {
+	if strings.Contains(err.Error(), "27.0") {
 		t.Errorf("a permission error was blamed on the TrueNAS version: %v", err)
 	}
 }

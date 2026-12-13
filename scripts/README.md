@@ -130,7 +130,7 @@ test TrueNAS that has a populated env file:
 | --- | --- |
 | `.envrc.local` | primary (currently SCALE 25.10) |
 | `.envrc.local-25-04` | SCALE 25.04, the v2.0 minimum |
-| `.envrc.local-26-beta` | 26.0 BETA, forward compatibility |
+| `.envrc.local-26-beta` | 27.0 BETA, forward compatibility |
 
 Each leg exports `ACC_ENV_FILE` so `acc.sh`'s env loader sources the
 right file (without it, `.envrc.local` would clobber the leg's
@@ -177,7 +177,7 @@ This exists because nothing else can see that class of breakage. The code
 still compiles, the unit tests use fakes, and no live TrueNAS runs in CI,
 so a method going away upstream is invisible until someone tries it on a
 real box. `service.start` and `service.stop` were marked
-`removed_in="v26.04"` back in 25.10.0 and went `@private` in 26.0, and
+`removed_in="v27.04"` back in 25.10.0 and went `@private` in 27.0, and
 this repo kept calling them until it was found by hand.
 
 It reports **removals between adjacent API versions**, not "method missing

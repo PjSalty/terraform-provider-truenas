@@ -22,7 +22,7 @@ import (
 // plain `terraform plan` died with -32601 before reaching anything else.
 // Tracked as issue #32; found by scripts/api-drift.sh.
 //
-// The replacement surface is present on 25.10, 26.0 and 27.0 alike, so one
+// The replacement surface is present on 25.10 and 27.0 alike, so one
 // code path covers every supported train.
 //
 // Beware when checking this by hand: a module-level `def get_trains` DOES

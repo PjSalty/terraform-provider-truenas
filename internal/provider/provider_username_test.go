@@ -90,7 +90,7 @@ func TestProvider_Configure_apiVersionResolution(t *testing.T) {
 		wantErr bool
 	}{
 		{"unset means current", nullString(), "", "", false},
-		{"config wins", tftypes.NewValue(tftypes.String, "v26.0"), "v25.10.5", "v26.0", false},
+		{"config wins", tftypes.NewValue(tftypes.String, "v27.0"), "v25.10.5", "v27.0", false},
 		{"env used when config is null", nullString(), "v25.10.5", "v25.10.5", false},
 		// Falling through as empty would discard TRUENAS_API_VERSION and
 		// quietly dial a different endpoint than the operator asked for.

@@ -35,13 +35,14 @@ type FullNetworkConfig struct {
 
 // FullNetworkConfigUpdateRequest represents the request to update the full network configuration.
 type FullNetworkConfigUpdateRequest struct {
-	Hostname    *string  `json:"hostname,omitempty"`
-	Domain      *string  `json:"domain,omitempty"`
-	IPv4Gateway *string  `json:"ipv4gateway,omitempty"`
-	IPv6Gateway *string  `json:"ipv6gateway,omitempty"`
-	Nameserver1 *string  `json:"nameserver1,omitempty"`
-	Nameserver2 *string  `json:"nameserver2,omitempty"`
-	Nameserver3 *string  `json:"nameserver3,omitempty"`
-	HTTPProxy   *string  `json:"httpproxy,omitempty"`
-	Hosts       []string `json:"hosts,omitempty"`
+	Hostname    *string `json:"hostname,omitempty"`
+	Domain      *string `json:"domain,omitempty"`
+	IPv4Gateway *string `json:"ipv4gateway,omitempty"`
+	IPv6Gateway *string `json:"ipv6gateway,omitempty"`
+	Nameserver1 *string `json:"nameserver1,omitempty"`
+	Nameserver2 *string `json:"nameserver2,omitempty"`
+	Nameserver3 *string `json:"nameserver3,omitempty"`
+	HTTPProxy   *string `json:"httpproxy,omitempty"`
+	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
+	Hosts []string `json:"hosts,omitzero"`
 }

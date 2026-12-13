@@ -82,6 +82,12 @@ func (c *Client) GetNVMetHost(ctx context.Context, id int) (*types.NVMetHost, er
 func (c *Client) CreateNVMetHost(ctx context.Context, req *types.NVMetHostCreateRequest) (*types.NVMetHost, error) {
 	tflog.Trace(ctx, "CreateNVMetHost (ws) start")
 
+	if req.Description != nil {
+		if err := c.require27(ctx, "description"); err != nil {
+			return nil, err
+		}
+	}
+
 	result, err := c.Call(ctx, "nvmet.host.create",
 		[]interface{}{req}, CallOptions{})
 	if err != nil {
@@ -98,6 +104,12 @@ func (c *Client) CreateNVMetHost(ctx context.Context, req *types.NVMetHostCreate
 // UpdateNVMetHost updates an NVMe-oF host.
 func (c *Client) UpdateNVMetHost(ctx context.Context, id int, req *types.NVMetHostUpdateRequest) (*types.NVMetHost, error) {
 	tflog.Trace(ctx, "UpdateNVMetHost (ws) start")
+
+	if req.Description != nil {
+		if err := c.require27(ctx, "description"); err != nil {
+			return nil, err
+		}
+	}
 
 	result, err := c.Call(ctx, "nvmet.host.update",
 		[]interface{}{id, req}, CallOptions{})

@@ -11,7 +11,7 @@ import (
 )
 
 // JSON-RPC method namespace for container devices:
-// container.device.{...}. New in TrueNAS 26.0 along with the container
+// container.device.{...}. New in TrueNAS 27.0 along with the container
 // namespace, and absent on 25.10 and older, where every call here answers
 // method-not-found. That is translated into a message naming the required
 // version rather than left as a bare -32601.
@@ -25,7 +25,7 @@ func errContainerDeviceUnsupported(err error, what string) error {
 	if !isMethodUnknown(err) {
 		return err
 	}
-	return fmt.Errorf("%s: container devices require TrueNAS 26.0 or newer. "+
+	return fmt.Errorf("%s: container devices require TrueNAS 27.0 or newer. "+
 		"This server has no container.device namespace, so the "+
 		"truenas_container_device resource cannot be used against it (%w)", what, err)
 }

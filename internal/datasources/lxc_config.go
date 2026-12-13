@@ -15,7 +15,7 @@ var _ datasource.DataSource = &LXCConfigDataSource{}
 
 // LXCConfigDataSource reads the singleton LXC container configuration.
 //
-// The lxc namespace is new in TrueNAS 26.0. On 25.10 and older it does not
+// The lxc namespace is new in TrueNAS 27.0. On 25.10 and older it does not
 // exist, and the client turns the resulting method-not-found into a
 // diagnostic naming the required version.
 type LXCConfigDataSource struct {
@@ -43,7 +43,7 @@ func (d *LXCConfigDataSource) Metadata(_ context.Context, req datasource.Metadat
 func (d *LXCConfigDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Reads the singleton LXC container configuration on TrueNAS SCALE. " +
-			"LXC containers are introduced in TrueNAS 26.0; this data source cannot be used " +
+			"LXC containers are introduced in TrueNAS 27.0; this data source cannot be used " +
 			"against 25.10 or older, which have no lxc namespace.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

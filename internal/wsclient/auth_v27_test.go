@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// DENIED is new in TrueNAS 26.0 and means the credential is valid but has no
+// DENIED is new in TrueNAS 27.0 and means the credential is valid but has no
 // API access. Before it was handled it fell through to "unexpected
 // response_type", which told the operator nothing about the actual fix.
 func TestParseLoginExResult_denied(t *testing.T) {

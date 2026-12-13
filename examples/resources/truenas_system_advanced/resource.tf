@@ -16,4 +16,7 @@ resource "truenas_system_advanced" "this" {
 
   # Days between boot pool scrubs.
   boot_scrub = 7
+
+  # TrueNAS 27.0 or newer: load the NVIDIA GPU driver for apps and containers.
+  # nvidia = true
 }

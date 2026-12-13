@@ -13,7 +13,7 @@ import (
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
-// Updating an existing SMB config on a server older than 26.0.
+// Updating an existing SMB config on a server older than 27.0.
 //
 // Each half of this was already tested and each half passed. Reading a server
 // without search_protocols yields a known empty list, so plans show no phantom
@@ -45,7 +45,7 @@ func TestSMBConfigResource_UpdateAfterReadOnPre26Server(t *testing.T) {
 			return server, nil
 		case "smb.update":
 			body, _ := params[0].(map[string]interface{})
-			// The pre-26.0 model forbids keys it does not know, which is how
+			// The pre-27.0 model forbids keys it does not know, which is how
 			// the real server answers either of these.
 			for _, key := range []string{"search_protocols", "minimum_protocol"} {
 				if _, ok := body[key]; ok {
@@ -95,7 +95,7 @@ func TestSMBConfigResource_UpdateAfterReadOnPre26Server(t *testing.T) {
 	updateResp := &resource.UpdateResponse{State: readResp.State}
 	r.Update(ctx, resource.UpdateRequest{Plan: plan, State: readResp.State}, updateResp)
 	if updateResp.Diagnostics.HasError() {
-		t.Fatalf("Update of an unrelated attribute on a pre-26.0 server: %v", updateResp.Diagnostics)
+		t.Fatalf("Update of an unrelated attribute on a pre-27.0 server: %v", updateResp.Diagnostics)
 	}
 
 	mu.Lock()

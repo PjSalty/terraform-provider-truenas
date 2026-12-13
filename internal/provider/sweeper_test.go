@@ -429,7 +429,7 @@ func sweepNFSShares(_ string) error {
 
 // sweepWebshares reclaims acceptance-test WebShare shares.
 //
-// WebShare only exists from TrueNAS 26.0. On an older box the namespace is
+// WebShare only exists from TrueNAS 27.0. On an older box the namespace is
 // absent and listing fails, which is not a sweep failure: there is nothing
 // to reclaim, so it returns cleanly rather than failing the whole sweep for
 // every other resource.
@@ -442,7 +442,7 @@ func sweepContainerDevices(_ string) error {
 
 	containers, err := c.ListContainers(ctx)
 	if err != nil {
-		sweepLog("truenas_container_device", "skip", "namespace unavailable (pre-26.0)", nil)
+		sweepLog("truenas_container_device", "skip", "namespace unavailable (pre-27.0)", nil)
 		return nil
 	}
 	acctest := map[int]string{}
@@ -457,7 +457,7 @@ func sweepContainerDevices(_ string) error {
 
 	devices, err := c.ListContainerDevices(ctx)
 	if err != nil {
-		sweepLog("truenas_container_device", "skip", "namespace unavailable (pre-26.0)", nil)
+		sweepLog("truenas_container_device", "skip", "namespace unavailable (pre-27.0)", nil)
 		return nil
 	}
 	for _, d := range devices {
@@ -482,7 +482,7 @@ func sweepContainers(_ string) error {
 
 	containers, err := c.ListContainers(ctx)
 	if err != nil {
-		sweepLog("truenas_container", "skip", "namespace unavailable (pre-26.0)", nil)
+		sweepLog("truenas_container", "skip", "namespace unavailable (pre-27.0)", nil)
 		return nil
 	}
 	for _, ct := range containers {
@@ -506,7 +506,7 @@ func sweepWebshares(_ string) error {
 
 	shares, err := c.ListWebshares(ctx)
 	if err != nil {
-		sweepLog("truenas_share_webshare", "skip", "namespace unavailable (pre-26.0)", nil)
+		sweepLog("truenas_share_webshare", "skip", "namespace unavailable (pre-27.0)", nil)
 		return nil
 	}
 	for _, s := range shares {

@@ -1,6 +1,6 @@
 // Package wsclient implements a TrueNAS SCALE client over the JSON-RPC 2.0
 // WebSocket transport (the supported API surface from TrueNAS SCALE 25.04
-// onwards, and the only one from 26.0, which removed REST).
+// onwards, and the only one from 27.0, which removed REST).
 //
 // It is the provider's sole transport. The REST client it was migrated
 // from, internal/client, was deleted in v2.0.

@@ -54,6 +54,7 @@ type VMResourceModel struct {
 	HideFromMsr           types.Bool     `tfsdk:"hide_from_msr"`
 	EnsureDisplayDevice   types.Bool     `tfsdk:"ensure_display_device"`
 	Time                  types.String   `tfsdk:"time"`
+	VideoModel            types.String   `tfsdk:"video_model"`
 	ShutdownTimeout       types.Int64    `tfsdk:"shutdown_timeout"`
 	ArchType              types.String   `tfsdk:"arch_type"`
 	MachineType           types.String   `tfsdk:"machine_type"`
@@ -208,6 +209,18 @@ func (r *VMResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp 
 				Default:     stringdefault.StaticString("LOCAL"),
 				Validators: []validator.String{
 					stringvalidator.OneOf("LOCAL", "UTC"),
+				},
+			},
+			"video_model": schema.StringAttribute{
+				Description: "Video adapter shown to the guest: QXL, VGA or VIRTIO. TrueNAS defaults to VGA. " +
+					"Requires TrueNAS 27.0 or newer; null on an older server.",
+				Optional: true,
+				Computed: true,
+				Validators: []validator.String{
+					stringvalidator.OneOf("QXL", "VGA", "VIRTIO"),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"shutdown_timeout": schema.Int64Attribute{
@@ -383,6 +396,7 @@ func buildVMCreateRequest(plan *VMResourceModel) *truenas.VMCreateRequest {
 	setBool(plan.HideFromMsr, &req.HideFromMsr)
 	setBool(plan.EnsureDisplayDevice, &req.EnsureDisplayDevice)
 	setStr(plan.Time, &req.Time)
+	setStr(plan.VideoModel, &req.VideoModel)
 	setInt(plan.ShutdownTimeout, &req.ShutdownTimeout)
 	setStr(plan.ArchType, &req.ArchType)
 	setStr(plan.MachineType, &req.MachineType)
@@ -452,6 +466,7 @@ func buildVMUpdateRequest(plan *VMResourceModel) *truenas.VMUpdateRequest {
 	setBool(plan.HideFromMsr, &req.HideFromMsr)
 	setBool(plan.EnsureDisplayDevice, &req.EnsureDisplayDevice)
 	setStr(plan.Time, &req.Time)
+	setStr(plan.VideoModel, &req.VideoModel)
 	setInt(plan.ShutdownTimeout, &req.ShutdownTimeout)
 	setStr(plan.ArchType, &req.ArchType)
 	setStr(plan.MachineType, &req.MachineType)
@@ -697,6 +712,7 @@ func (r *VMResource) mapResponseToModel(vm *truenas.VM, model *VMResourceModel) 
 	model.HideFromMsr = types.BoolValue(vm.HideFromMsr)
 	model.EnsureDisplayDevice = types.BoolValue(vm.EnsureDisplayDevice)
 	model.Time = types.StringValue(vm.Time)
+	model.VideoModel = types.StringPointerValue(vm.VideoModel)
 	model.ShutdownTimeout = types.Int64Value(int64(vm.ShutdownTimeout))
 	model.ArchType = nullableString(vm.ArchType)
 	model.MachineType = nullableString(vm.MachineType)

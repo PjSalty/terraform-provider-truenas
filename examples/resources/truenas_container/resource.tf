@@ -1,4 +1,4 @@
-# LXC container. Requires TrueNAS 26.0 or newer; the container API
+# LXC container. Requires TrueNAS 27.0 or newer; the container API
 # namespace does not exist on 25.10 or earlier.
 #
 # Devices (NIC, USB, filesystem, GPU) are attached with

@@ -3,6 +3,7 @@ package resources_test
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -10,10 +11,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/acctest"
+	"github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
-// WebShare is new in TrueNAS 26.0. On 25.10 and older the
+// WebShare is new in TrueNAS 27.0. On 25.10 and older the
 // sharing.webshare namespace does not exist at all, so these tests skip
 // rather than fail: a red suite on a 25.10 box would say nothing about
 // the provider.
@@ -29,6 +31,16 @@ func testAccWebsharePreCheck(t *testing.T) {
 	defer cancel()
 	if _, err := c.ListWebshares(ctx); err != nil {
 		t.Skipf("WebShare unavailable on this server, skipping: %v", err)
+	}
+	// 27.0 creates a share only on a system licensed for WebShare. The path
+	// is invalid on purpose, so that a licensed one creates nothing either.
+	probe, err := c.CreateWebshare(ctx, &types.WebshareCreateRequest{Name: "tf-acc-probe", Path: "/nonexistent"})
+	if err == nil {
+		if err := c.DeleteWebshare(ctx, probe.ID); err != nil {
+			t.Fatalf("removing the probe share: %v", err)
+		}
+	} else if strings.Contains(err.Error(), "not licensed") {
+		t.Skipf("this server has no WebShare licence, skipping: %v", err)
 	}
 }
 
@@ -57,7 +69,7 @@ func TestAccWebshare_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "is_home_base", "false"),
 					// dataset, relative_path and locked are NOT asserted here.
 					// They are derived server-side and legitimately empty for
-					// some paths: a live 26.0 box returned an empty dataset for
+					// some paths: a live 27.0 box returned an empty dataset for
 					// a share on a dataset mountpoint, and TestCheckResourceAttrSet
 					// treats empty as unset. What matters is that they come back
 					// KNOWN rather than null, so plans do not show them as

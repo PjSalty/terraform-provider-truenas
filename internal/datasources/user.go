@@ -76,7 +76,7 @@ func (d *UserDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 				Computed:    true,
 			},
 			"webshare": schema.BoolAttribute{
-				Description: "Whether this account may access WebShare shares. Always false on TrueNAS below 26.0, which has no such field.",
+				Description: "Whether this account may access WebShare shares. Always false on TrueNAS below 27.0, which has no such field.",
 				Computed:    true,
 			},
 			"password_disabled": schema.BoolAttribute{

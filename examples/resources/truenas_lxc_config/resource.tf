@@ -1,4 +1,4 @@
-# System-wide LXC container configuration. Requires TrueNAS 26.0 or newer;
+# System-wide LXC container configuration. Requires TrueNAS 27.0 or newer;
 # the lxc API namespace does not exist on 25.10 or earlier.
 #
 # This is a singleton: TrueNAS has exactly one LXC configuration.

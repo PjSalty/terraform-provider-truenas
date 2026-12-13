@@ -16,7 +16,7 @@ type User struct {
 	SMB              bool    `json:"smb"`
 	SSHPubKey        *string `json:"sshpubkey"`
 	PasswordDisabled bool    `json:"password_disabled"`
-	// Webshare is new in TrueNAS 26.0 and absent before it, so it is a
+	// Webshare is new in TrueNAS 27.0 and absent before it, so it is a
 	// pointer: nil distinguishes "this server has no such field" from
 	// "the server said false".
 	Webshare       *bool     `json:"webshare"`

@@ -46,5 +46,6 @@ output "vm_state" {
 - `state` (String) Current runtime state (RUNNING, STOPPED, etc.).
 - `threads` (Number) Number of threads per core.
 - `time` (String) Clock configuration (LOCAL, UTC).
+- `video_model` (String) Video adapter shown to the guest. Null on TrueNAS below 27.0.
 - `uuid` (String) VM UUID.
 - `vcpus` (Number) Number of virtual CPU sockets.

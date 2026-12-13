@@ -29,7 +29,7 @@ var allowedAttributesWithoutDescription = map[string]string{
 	// UpgradeState. It must keep the exact shape old state was written
 	// with, so its attributes carry no descriptions by design.
 	"resources/system_update.go::auto_download":     "frozen v0 schema for UpgradeState, renamed to autocheck in v1",
-	"resources/system_update.go::train":             "frozen v0 schema for UpgradeState, trains replaced by profiles in 26.0",
+	"resources/system_update.go::train":             "frozen v0 schema for UpgradeState, trains replaced by profiles in 27.0",
 	"resources/system_update.go::available_status":  "frozen v0 schema for UpgradeState, replaced by status in v1",
 	"resources/system_update.go::id":                "frozen v0 schema for UpgradeState",
 	"resources/system_update.go::current_version":   "frozen v0 schema for UpgradeState",

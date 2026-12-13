@@ -264,7 +264,7 @@ func (r *DatasetResource) Schema(ctx context.Context, _ resource.SchemaRequest, 
 				Validators: []validator.String{
 					stringvalidator.OneOf(
 						// recordsize is a plain string upstream, so this list is the server's own
-						// answer from pool.dataset.recordsize_choices, read off a live 26.0 box.
+						// answer from pool.dataset.recordsize_choices, read off a live 27.0 box.
 						// INHERIT is kept because the provider has always accepted it.
 						"INHERIT", "512", "512B", "1K", "2K", "4K", "8K", "16K", "32K", "64K", "128K", "256K", "512K",
 						"1M", "2M", "4M", "8M", "16M",

@@ -46,19 +46,19 @@ The following arguments are supported:
 * `encryption` - (Optional) Whether to create a ZFS-encrypted root dataset for this pool.
 * `force_topology` - (Optional) Bypass topology policy validation, allowing
   data vdevs that differ in type or width from the rest of the pool.
-  **Requires TrueNAS 26.0 or newer**; only sent when set, so leaving it unset
+  **Requires TrueNAS 27.0 or newer**; only sent when set, so leaving it unset
   is safe on any version. Changing it forces a new pool.
 * `encryption_options_json` - (Optional) Encryption options as a raw JSON object:
   `generate_key`, `passphrase`, `key`, `pbkdf2iters`.
 
-  Two of these changed in TrueNAS 26.0 and the provider validates them against
+  Two of these changed in TrueNAS 27.0 and the provider validates them against
   the connected server before creating the pool, so a bad key is a plan-time
   diagnostic instead of a validation error partway through a create:
 
   | key | constraint |
   | --- | --- |
-  | `algorithm` | accepted only on TrueNAS 25.10 and older; removed in 26.0 |
-  | `pbkdf2iters` | minimum 1300000 on 26.0 and newer (was 100000) |
+  | `algorithm` | accepted only on TrueNAS 25.10 and older; removed in 27.0 |
+  | `pbkdf2iters` | minimum 1300000 on 27.0 and newer (was 100000) |
 * `deduplication` - (Optional) Deduplication mode: ON, VERIFY, OFF, or unset. Valid values: `ON`, `VERIFY`, `OFF`.
 * `checksum` - (Optional) Checksum algorithm: ON, OFF, FLETCHER2, FLETCHER4, SHA256, SHA512, SKEIN, EDONR, BLAKE3. Valid values: `ON`, `OFF`, `FLETCHER2`, `FLETCHER4`, `SHA256`, `SHA512`, `SKEIN`, `EDONR`, `BLAKE3`.
 * `allow_duplicate_serials` - (Optional) Whether to allow disks with duplicate serial numbers in this pool.

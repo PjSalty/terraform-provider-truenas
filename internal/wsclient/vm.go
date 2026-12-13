@@ -54,6 +54,12 @@ func (c *Client) GetVM(ctx context.Context, id int) (*types.VM, error) {
 func (c *Client) CreateVM(ctx context.Context, req *types.VMCreateRequest) (*types.VM, error) {
 	tflog.Trace(ctx, "CreateVM (ws) start")
 
+	if req.VideoModel != nil {
+		if err := c.require27(ctx, "video_model"); err != nil {
+			return nil, err
+		}
+	}
+
 	result, err := c.Call(ctx, "vm.create",
 		[]interface{}{req}, CallOptions{})
 	if err != nil {
@@ -71,6 +77,12 @@ func (c *Client) CreateVM(ctx context.Context, req *types.VMCreateRequest) (*typ
 // UpdateVM updates an existing VM.
 func (c *Client) UpdateVM(ctx context.Context, id int, req *types.VMUpdateRequest) (*types.VM, error) {
 	tflog.Trace(ctx, "UpdateVM (ws) start")
+
+	if req.VideoModel != nil {
+		if err := c.require27(ctx, "video_model"); err != nil {
+			return nil, err
+		}
+	}
 
 	result, err := c.Call(ctx, "vm.update",
 		[]interface{}{id, req}, CallOptions{})

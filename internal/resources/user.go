@@ -149,7 +149,7 @@ func (r *UserResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 					stringvalidator.LengthAtLeast(1),
 				},
 			},
-			// New in TrueNAS 26.0. Setting it makes middleware add the
+			// New in TrueNAS 27.0. Setting it makes middleware add the
 			// account to the builtin truenas_webshare group.
 			//
 			// Modeling it is not optional: middleware's handle_webshare
@@ -161,7 +161,7 @@ func (r *UserResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 			// produced inconsistent result after apply" on every run,
 			// unrepairable through configuration.
 			"webshare": schema.BoolAttribute{
-				Description: "Allow this account to access WebShare shares. Requires TrueNAS 26.0 or newer. " +
+				Description: "Allow this account to access WebShare shares. Requires TrueNAS 27.0 or newer. " +
 					"Setting it adds the user to the builtin `truenas_webshare` group.",
 				Optional: true,
 				Computed: true,
@@ -300,7 +300,7 @@ func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, r
 		SMB:              plan.SMB.ValueBool(),
 		PasswordDisabled: &passwordDisabled,
 	}
-	// Only sent when the server has the field. The 26.0 models are
+	// Only sent when the server has the field. The 27.0 models are
 	// extra="forbid", and so are the 25.10 ones, so sending webshare to a
 	// 25.10 box is a hard ValidationError rather than an ignored key.
 	if err := setUserWebshare(ctx, r.client, plan.Webshare, func(b *bool) { createReq.Webshare = b }); err != nil {
@@ -452,7 +452,7 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	// claiming password_disabled would leave the old password working.
 	updatePasswordDisabled := plan.PasswordDisabled.ValueBool()
 	updateReq.PasswordDisabled = &updatePasswordDisabled
-	// Always sent on 26+, never omitted. Omitting it is exactly what let
+	// Always sent on 27+, never omitted. Omitting it is exactly what let
 	// handle_webshare re-add the group from the stale pre-update value.
 	if err := setUserWebshare(ctx, r.client, plan.Webshare, func(b *bool) { updateReq.Webshare = b }); err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("webshare"), "Invalid Webshare", err.Error())
@@ -695,12 +695,12 @@ func (r *UserResource) mapResponseToModel(_ context.Context, user *truenas.User,
 // setUserWebshare applies the webshare attribute to a create or update
 // request, but only against a server that has the field.
 //
-// webshare arrived in TrueNAS 26.0. Both the 25.10 and 26.0 models are
+// webshare arrived in TrueNAS 27.0. Both the 25.10 and 27.0 models are
 // ConfigDict(extra="forbid"), so sending the key to 25.10 is a hard
-// ValidationError, not an ignored field. Leaving it unset on 26+ is equally
+// ValidationError, not an ignored field. Leaving it unset on 27+ is equally
 // wrong: handle_webshare then inherits the pre-update value and re-adds the
 // group, which is the bug this attribute exists to fix. So it is always sent
-// on 26+, and never sent below that.
+// on 27+, and never sent below that.
 //
 // A user who explicitly asks for webshare on an older server gets a clear
 // refusal rather than a pydantic error from middleware.
@@ -715,7 +715,7 @@ func setUserWebshare(ctx context.Context, c *wsclient.Client, planned types.Bool
 		return nil
 	}
 	if !planned.IsNull() && !planned.IsUnknown() && planned.ValueBool() {
-		return fmt.Errorf("webshare requires TrueNAS 26.0 or newer; this server reports %s", v)
+		return fmt.Errorf("webshare requires TrueNAS 27.0 or newer; this server reports %s", v)
 	}
 	return nil
 }

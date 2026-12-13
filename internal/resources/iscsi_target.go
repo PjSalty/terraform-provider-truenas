@@ -337,6 +337,8 @@ func (r *ISCSITargetResource) Update(ctx context.Context, req resource.UpdateReq
 		updateReq.Alias = plan.Alias.ValueString()
 	}
 
+	// Always sent: without groups in the plan, the target is left with none.
+	updateReq.Groups = []truenas.ISCSITargetGroup{}
 	if !plan.Groups.IsNull() {
 		var groups []ISCSITargetGroupModel
 		resp.Diagnostics.Append(plan.Groups.ElementsAs(ctx, &groups, false)...)
@@ -468,7 +470,9 @@ func (r *ISCSITargetResource) mapResponseToModel(_ context.Context, target *true
 		if !diags.HasError() {
 			model.Groups = groupList
 		}
-	} else {
+	} else if model.Groups.IsNull() || len(model.Groups.Elements()) > 0 {
+		// A configured empty list stays one: turning it into null would not
+		// match the plan.
 		model.Groups = types.ListNull(types.ObjectType{AttrTypes: iscsiTargetGroupAttrTypes})
 	}
 }

@@ -27,6 +27,9 @@ resource "truenas_mail_config" "this" {
   smtp           = true
   user           = "truenas"
   pass           = "smtp-password"
+
+  # TrueNAS 27.0 or newer: accept a mail server with a self-signed certificate.
+  # validate_certificate = false
 }
 ```
 
@@ -42,6 +45,7 @@ The following arguments are supported:
 * `smtp` - (Optional) Enable SMTP authentication. Default: `false`.
 * `user` - (Optional) SMTP authentication username. Default: ``.
 * `pass` - (Optional) SMTP authentication password. Default: ``. Marked sensitive.
+* `validate_certificate` - (Optional) Check the certificate of the SMTP server. TrueNAS defaults to `true`. Requires TrueNAS 27.0 or newer; null on an older server, which always checks it.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 
 ### Timeouts

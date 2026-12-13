@@ -287,15 +287,27 @@ func (r *UPSConfigResource) Delete(ctx context.Context, req resource.DeleteReque
 	description := ""
 
 	// driver and port are not reset because the API rejects empty values
-	_, err := r.client.UpdateUPSConfig(ctx, &truenas.UPSConfigUpdateRequest{
-		Mode:          &mode,
+	updateReq := &truenas.UPSConfigUpdateRequest{
 		Identifier:    &identifier,
-		RemoteHost:    &remotehost,
 		RemotePort:    &remoteport,
 		Shutdown:      &shutdown,
 		ShutdownTimer: &shutdowntimer,
 		Description:   &description,
-	})
+	}
+	// MASTER is refused without a driver and a port, and SLAVE without a
+	// remote host. With neither way open, mode and remote host stay.
+	if state.Driver.ValueString() != "" && state.Port.ValueString() != "" {
+		updateReq.Mode = &mode
+		updateReq.RemoteHost = &remotehost
+	} else {
+		resp.Diagnostics.AddWarning(
+			"UPS Mode Left Unchanged",
+			"TrueNAS accepts its default mode, MASTER, only together with a UPS driver and port, and "+
+				"this system has not got both. The mode and the remote host keep their values; the "+
+				"other UPS settings are back to their defaults.",
+		)
+	}
+	_, err := r.client.UpdateUPSConfig(ctx, updateReq)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error Resetting UPS Config",

@@ -7,8 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+Emptied lists now reach TrueNAS, see "Fixed" below. Read the first plan after
+the upgrade for these:
+
+- **`truenas_iscsi_initiator` with `initiators = []` lets every initiator
+  connect.** If TrueNAS still holds entries from before, the next apply removes
+  them and opens the group.
+- `truenas_network_config` without `hosts`, and `truenas_nfs_config` without
+  `bindip`, mean an empty list. Entries added outside Terraform are removed.
+  The same goes for a `truenas_iscsi_target` without `groups`.
+
+The plan shows each of these as a change. Before, the apply failed with
+"Provider produced inconsistent result after apply".
+
+### Added
+
+- Settings that are new in TrueNAS 27.0. On an older server, setting one is an
+  error that names the required version, and leaving it out reads back as null.
+  - `truenas_mail_config`: `validate_certificate`, whether to check the
+    certificate of the SMTP server.
+  - `truenas_nvmet_host`: `description`.
+  - `truenas_system_advanced`: `nvidia`, whether to load the NVIDIA GPU driver.
+  - `truenas_vm` resource and data source: `video_model`.
+
+### Changed
+
+- Documentation and error messages name TrueNAS 27.0 where they said 26.0. The
+  release that was in beta as 26.0 came out as 27.0.
+- `truenas_share_webshare`: the documentation says that TrueNAS 27.0 needs a
+  license for WebShare to create a share.
+- `truenas_zvol`: the documentation no longer says that TrueNAS 27 keeps
+  `refreservation` at its old size when a zvol grows. The beta did; 27.0.0
+  grows it with `volsize`, as 25.10 does.
+
 ### Fixed
 
+- Clearing a list now clears it on TrueNAS. An empty list was left out of the
+  request, so the old entries stayed. This affected:
+  - `truenas_iscsi_initiator`: `initiators`.
+  - `truenas_iscsi_target`: `groups`, both emptied and removed.
+  - `truenas_network_interface`: `aliases`.
+  - `truenas_nfs_config`: `bindip`, and `truenas_network_config`: `hosts`, also
+    when the resource is destroyed.
+- `truenas_ups_config`: destroying a configuration without a driver and port,
+  such as one in `SLAVE` mode, no longer fails with "This field is required".
+  The mode and remote host stay as they are and the destroy shows a warning.
+- `truenas_dataset` data source: `comments` was always empty on TrueNAS 25.10
+  and newer.
 - `truenas_share_nfs`: removing or emptying `hosts`, `networks` or `security`
   on an existing share now clears it. The empty list was left out of the
   request, so TrueNAS kept the old entries and the apply failed with

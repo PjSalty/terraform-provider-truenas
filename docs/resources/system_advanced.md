@@ -29,6 +29,9 @@ resource "truenas_system_advanced" "this" {
   motd         = "Managed by Terraform"
   login_banner = "Authorised use only."
   boot_scrub   = 7
+
+  # TrueNAS 27.0 or newer: load the NVIDIA GPU driver for apps and containers.
+  # nvidia = true
 }
 ```
 
@@ -85,6 +88,10 @@ and is read back into state.
   `false`.
 * `overprovision` - (Optional) Percentage of an SSD to leave unused when a
   pool with log devices is created. `0` disables it.
+* `nvidia` - (Optional) Load the NVIDIA GPU driver, for apps and containers.
+  TrueNAS refuses to switch it off while a running container uses an NVIDIA
+  GPU. Defaults to `false`. Requires TrueNAS 27.0 or newer; null on an older
+  server.
 
 ### Stored settings
 
@@ -153,6 +160,7 @@ returns. Nothing happens for a setting whose value did not change.
 | `kernel_extra_options` | Regenerates the GRUB configuration. Takes effect at the next restart of the machine. A wrong value can stop the system booting. |
 | `kdump_enabled` | Regenerates the kdump and GRUB configuration. Takes effect at the next restart of the machine. |
 | `debugkernel` | Regenerates the GRUB configuration, and rebuilds the initramfs when switched on. Takes effect at the next restart of the machine. |
+| `nvidia` | Loads or unloads the driver and restarts the apps service. |
 | `overprovision` | Nothing at once. Used when a pool with log devices is created. |
 | `traceback`, `uploadcrash`, `anonstats` | Nothing. |
 

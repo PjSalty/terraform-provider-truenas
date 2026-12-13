@@ -75,7 +75,7 @@ func TestLog_OK(t *testing.T) {
 }
 
 // QueryList calls "<namespace>.query" over the JSON-RPC WebSocket. It
-// replaced an HTTP GET against /api/v2.0, which TrueNAS 26.0 removed:
+// replaced an HTTP GET against /api/v2.0, which TrueNAS 27.0 removed:
 // those GETs answer 404, the sweeper returned an error, and the
 // plugin-testing framework aborts the whole run on the first sweeper
 // error, so one dead call stopped every later sweeper.

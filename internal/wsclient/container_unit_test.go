@@ -233,7 +233,7 @@ func TestContainer_nilOptionsSendSafeDefaults(t *testing.T) {
 	}
 }
 
-// The whole namespace is absent before 26.0. A bare -32601 names only the
+// The whole namespace is absent before 27.0. A bare -32601 names only the
 // method, so every entry point translates it into something actionable.
 func TestContainer_methodNotFoundExplainsVersion(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -268,7 +268,7 @@ func TestContainer_methodNotFoundExplainsVersion(t *testing.T) {
 			if err == nil {
 				t.Fatal("a missing namespace was treated as success")
 			}
-			if !strings.Contains(err.Error(), "26.0") {
+			if !strings.Contains(err.Error(), "27.0") {
 				t.Errorf("diagnostic should name the required version, got: %v", err)
 			}
 		})
@@ -286,7 +286,7 @@ func TestContainer_otherErrorsNotBlamedOnVersion(t *testing.T) {
 	c, _ := ts.NewClient(ctx)
 	if _, err := c.GetContainer(ctx, 1); err == nil {
 		t.Fatal("an error was swallowed")
-	} else if strings.Contains(err.Error(), "26.0") {
+	} else if strings.Contains(err.Error(), "27.0") {
 		t.Errorf("a permission error was blamed on the TrueNAS version: %v", err)
 	}
 }
@@ -331,7 +331,7 @@ func TestContainer_decodeErrors(t *testing.T) {
 	}
 }
 
-// container.delete changed shape during the 26.0 cycle: 26.0-BETA.1 takes
+// container.delete changed shape during the 27.0 cycle: 26.0-BETA.1 takes
 // the id alone and returns directly, later builds take an options argument
 // and run as a job. Both have to work, and the fallback must be narrow
 // enough that a real validation failure is never retried as an arity

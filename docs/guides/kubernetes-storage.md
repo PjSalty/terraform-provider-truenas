@@ -20,7 +20,7 @@ TrueNAS SCALE integrates with Kubernetes through two primary protocols:
 
 ## NFS Storage for Kubernetes (truenas-csi)
 
-The recommended approach is to use [truenas-csi](https://github.com/truenas/truenas-csi), the official iX CSI driver, with TrueNAS as the backend. Terraform provisions the parent datasets; truenas-csi dynamically creates a per-PVC dataset and share for each volume. It talks the same JSON-RPC WebSocket API (`/api/current`) this provider uses, so it keeps working on TrueNAS 26, where the legacy REST API is removed. The older [democratic-csi](https://github.com/democratic-csi/democratic-csi) driver still works on 25.10 and earlier but is REST-only, so plan to move off it before upgrading to 26.
+The recommended approach is to use [truenas-csi](https://github.com/truenas/truenas-csi), the official iX CSI driver, with TrueNAS as the backend. Terraform provisions the parent datasets; truenas-csi dynamically creates a per-PVC dataset and share for each volume. It talks the same JSON-RPC WebSocket API (`/api/current`) this provider uses, so it keeps working on TrueNAS 27, where the legacy REST API is removed. The older [democratic-csi](https://github.com/democratic-csi/democratic-csi) driver still works on 25.10 and earlier but is REST-only, so plan to move off it before upgrading to 27.
 
 ### Provision the Parent Dataset
 
@@ -193,7 +193,7 @@ metadata:
   name: truenas-csi-config
   namespace: truenas-csi
 data:
-  # WebSocket JSON-RPC endpoint. The legacy REST API (/api/v2.0) is removed in TrueNAS 26.
+  # WebSocket JSON-RPC endpoint. The legacy REST API (/api/v2.0) is removed in TrueNAS 27.
   truenasURL: "wss://truenas.example.com/api/current"
   truenasInsecure: "false"
   defaultPool: "tank"

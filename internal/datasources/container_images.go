@@ -51,7 +51,7 @@ func (d *ContainerImagesDataSource) Metadata(_ context.Context, req datasource.M
 func (d *ContainerImagesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Lists the images available to create LXC containers from on TrueNAS SCALE. " +
-			"Containers are introduced in TrueNAS 26.0; this data source cannot be used against " +
+			"Containers are introduced in TrueNAS 27.0; this data source cannot be used against " +
 			"25.10 or older. Reading it queries the upstream image registry, so it needs the " +
 			"server to have a route to it.",
 		Attributes: map[string]schema.Attribute{

@@ -17,7 +17,7 @@ This guide covers everything you need to know about moving from the v1.x release
 
 ## Why v2.0?
 
-TrueNAS SCALE 25.04 introduced JSON-RPC 2.0 over WebSocket at `/api/current` and surfaced a "deprecated REST API was used" alert on every call against the legacy `/api/v2.0` endpoints. iX has scheduled REST removal for SCALE 26.04. Continuing on the REST default would mean the provider stops working the day a homelab box upgrades to 26.04.
+TrueNAS SCALE 25.04 introduced JSON-RPC 2.0 over WebSocket at `/api/current` and surfaced a "deprecated REST API was used" alert on every call against the legacy `/api/v2.0` endpoints. TrueNAS 27.0 removed REST. A provider that still used it would stop working on the day of that upgrade.
 
 v2.0 cuts over to WebSocket exclusively. The wsclient implementation was in tree since v1.10.x as opt-in alpha; v2.0 promotes it to the only transport and removes the REST client entirely. Every resource and data source has been on the WebSocket-validated path for at least a release.
 
@@ -32,10 +32,10 @@ v2.0 cuts over to WebSocket exclusively. The wsclient implementation was in tree
 | Provider | SCALE support |
 | --- | --- |
 | v1.x | 24.04 – 25.04 (REST only) |
-| v2.0 (WebSocket only) | **25.10+ fully supported** · 25.04 partial |
+| v2.0 and newer (WebSocket only) | **25.10 and 27.0 fully supported** · 25.04 partial |
 
 v2.0 is validated against live instances: 147/147 acceptance tests on
-25.10, 126/141 on 25.04, 143/147 on 26.0-BETA.
+25.10 and 126/141 on 25.04. Later versions are tested on 25.10 and 27.0.
 
 **25.04 partial support**: the WebSocket transport works (25.04 is when
 `/api/current` landed), but several resources model middleware APIs
@@ -46,18 +46,17 @@ types. Plans touching those resources fail with method-not-found
 errors on 25.04. If you need them, upgrade SCALE first; otherwise
 v2.0 on 25.04 is fine for the common surface.
 
-**26.0-BETA**: known failures from 26.0 API drift, tracked for a v2.x
-release alongside 26.0 final. 26.0 removes REST entirely, so v1.x cannot
-target it at all.
+**27.0** (in beta as 26.0): it removes REST entirely, so v1.x cannot target
+it at all. Two API changes needed work in the provider:
 
 - `service.start` / `service.stop` are **removed**, not merely changed.
-  They are `@private` on 26.0, which registers them on no endpoint, so
+  They are `@private` on 27.0, which registers them on no endpoint, so
   pinning an older API version does not recover them. **Fixed**:
   `truenas_service` now uses `service.control` (present from 25.10.0),
   and falls back to the old methods on 25.04 and older, which never had
   `service.control`. Every supported release stays covered.
 - SMB config shape: `enable_smb1` is replaced by `minimum_protocol`, and
-  the 26.0 models are `strict`/`extra="forbid"`, so sending the old key is
+  the 27.0 models are `strict`/`extra="forbid"`, so sending the old key is
   a hard validation error rather than an ignored field. **Fixed**:
   `truenas_smb_config` gained a `minimum_protocol` attribute and detects
   which key the server speaks, translating `SMB1`/`SMB2` back to the legacy
@@ -73,7 +72,7 @@ If the provider Configure step fails with a websocket dial error against a SCALE
 iX's published timeline for the REST API at `/api/v2.0`:
 
 - **SCALE 25.04**, deprecated; alert fires on every call.
-- **SCALE 26.04**, removed entirely.
+- **TrueNAS 27.0**, removed entirely. It was announced for 26.04, which became 27.0.
 
 This provider's timeline:
 

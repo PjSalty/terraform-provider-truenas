@@ -1,4 +1,4 @@
-# Devices attached to an LXC container. Requires TrueNAS 26.0 or newer.
+# Devices attached to an LXC container. Requires TrueNAS 27.0 or newer.
 #
 # Exactly one of filesystem, gpu, nic or usb per resource: a device is one
 # kind of thing. Use a separate resource for each device.

@@ -59,6 +59,14 @@ In addition to all arguments above, the following attributes are exported:
 
 * `id` - The unique identifier of the `truenas_ups_config` resource.
 
+## Destroy
+
+Destroying the resource puts the settings back to their defaults, except
+`driver` and `port`, which TrueNAS does not allow to be emptied. It accepts the
+default mode, `MASTER`, only when both are set. On a system without them, such
+as one that only follows a remote UPS, `mode` and `remotehost` keep their
+values too, and the destroy shows a warning that says so.
+
 ## Import
 
 The `truenas_ups_config` resource can be imported using its identifier:

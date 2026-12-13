@@ -145,7 +145,7 @@ type Client struct {
 	serverVersionMu  sync.Mutex
 
 	// smbDialectCache remembers whether this server speaks enable_smb1
-	// (25.10 and older) or minimum_protocol (26.0 and newer), so an
+	// (25.10 and older) or minimum_protocol (27.0 and newer), so an
 	// Update does not have to re-probe smb.config every time. Zero value
 	// is SMBDialectUnknown, which forces the probe.
 	smbDialectCache types.SMBDialect

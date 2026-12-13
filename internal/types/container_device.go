@@ -10,7 +10,7 @@ const (
 )
 
 // ContainerDevice is a device attached to a container, new in TrueNAS
-// 26.0 alongside the container namespace itself.
+// 27.0 alongside the container namespace itself.
 //
 // Attributes is a discriminated union keyed on dtype. It is kept as a map
 // on the wire because the four member shapes share no fields, and the
