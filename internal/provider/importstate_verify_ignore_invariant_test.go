@@ -99,6 +99,8 @@ var allowedIgnoreFields = map[string]string{
 	"acc_kerberos_keytab_test.go::file":             "keytab is base64 opaque; TrueNAS may re-encode on store, no bit-exact guarantee",
 	"kerberos_keytab_test.go::file":                 "keytab is base64 opaque; TrueNAS may re-encode on store, no bit-exact guarantee",
 
+	"acc_pool_test.go::topology_json": "only used to create the pool: TrueNAS does not report it",
+
 	// Computed/derived fields that are intentionally not round-tripped.
 	"vm_test.go::status": "computed status reflects runtime state, not config",
 

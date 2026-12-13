@@ -9,13 +9,15 @@
 # Needs Linux with KVM, qemu-system-x86_64, qemu-img, socat and Go, plus 8 GiB
 # of free memory. The box listens on https://127.0.0.1:8443 only, has a mirrored
 # pool named "test", and its API key is in DIR/api-key. `start` writes to
-# overlays, so every run begins from the same freshly installed system.
+# overlays, so every run begins from the same freshly installed system. It adds
+# two empty disks, with the serial numbers spare1 and spare2.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOWNLOADS=https://download.sys.truenas.net
 DISKS=(boot data1 data2)
+SPARE_DISKS=(spare1 spare2) # for tests that create a pool
 VM_DIR="" # files of the VM being started, for on_failure
 
 die() { echo "testbox-vm: $*" >&2; exit 1; }
@@ -34,8 +36,9 @@ release() {
   esac
 }
 
-# boot VMDIR [ISO]: start the VM in the background. An empty boot disk makes
-# the firmware fall through to the ISO, so one boot order serves both phases.
+# boot VMDIR [ISO]: start the VM in the background with the disks in VMDIR. An
+# empty boot disk makes the firmware fall through to the ISO, so one boot order
+# serves both phases.
 boot() {
   local dir=$1 iso=${2:-} disk index
   local args=(
@@ -45,7 +48,8 @@ boot() {
     -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:8443-:443,hostfwd=tcp:127.0.0.1:8080-:8080"
     -device "virtio-net-pci,netdev=net0" -device "virtio-scsi-pci,id=scsi0"
   )
-  for disk in "${DISKS[@]}"; do
+  for disk in "${DISKS[@]}" "${SPARE_DISKS[@]}"; do
+    [ -e "${dir}/${disk}.qcow2" ] || continue
     index=""
     [ "${disk}" != boot ] || index=",bootindex=0"
     args+=(
@@ -81,7 +85,7 @@ on_failure() {
 # clean VMDIR: remove the files a VM leaves behind, by name, then the directory.
 clean() {
   local name
-  for name in boot.qcow2 data1.qcow2 data2.qcow2 serial.log monitor.sock qemu.pid; do
+  for name in "${DISKS[@]/%/.qcow2}" "${SPARE_DISKS[@]/%/.qcow2}" serial.log monitor.sock qemu.pid; do
     [ ! -e "$1/${name}" ] || rm "${1:?}/${name}"
   done
   rmdir "$1"
@@ -116,6 +120,9 @@ start() {
   mkdir "${vm}" || die "a copy is already running, or was not stopped: ${vm}"
   for disk in "${DISKS[@]}"; do
     qemu-img create -q -f qcow2 -F qcow2 -b "${dir}/${disk}.qcow2" "${vm}/${disk}.qcow2"
+  done
+  for disk in "${SPARE_DISKS[@]}"; do
+    qemu-img create -q -f qcow2 "${vm}/${disk}.qcow2" 20G
   done
   VM_DIR=${vm}
   trap on_failure EXIT

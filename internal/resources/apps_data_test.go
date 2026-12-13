@@ -1,22 +1,15 @@
 package resources_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
-// TestAccAppsDataSource_basic queries the apps list. Env-gated
-// because TrueNAS Apps require a dedicated apps pool configured -
-// the test won't pass on an instance where the Apps service isn't
-// enabled. The datasource itself doesn't fail when zero apps exist,
-// so this validates the Read path round-trips.
+// TestAccAppsDataSource_basic reads the list as it is. TrueNAS returns an
+// empty one while apps are switched off.
 func TestAccAppsDataSource_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_APPS") != "1" {
-		t.Skip("set TRUENAS_TEST_APPS=1 (and ensure Apps is enabled with an apps pool) to run")
-	}
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

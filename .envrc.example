@@ -61,24 +61,24 @@ export TRUENAS_INSECURE_SKIP_VERIFY="true"
 # up on teardown via the sweeper.
 export TRUENAS_TEST_POOL="tank"
 
-# Comma-separated disk device names used by TestAccPool_basic (which is
-# skipped by default, pool creation requires dedicated test disks).
-# Example: "sdb,sdc"
+# Serial numbers of two spare disks for the tests that create a pool. The
+# tests WIPE these disks. Unset, they are skipped.
+# Example: "spare1,spare2"
 # export TRUENAS_TEST_POOL_DISKS=""
 
 # ---------------------------------------------------------------------
 # Optional: gated-by-default tests
 # ---------------------------------------------------------------------
-# These tests need extra infrastructure (cloud credentials, ESXi host,
-# ACL template support, etc.) so they're opt-in. Uncomment to enable.
+# These tests need extra infrastructure (cloud credentials, ESXi host, etc.)
+# so they're opt-in. Uncomment to enable.
 
-# export TRUENAS_TEST_ACLTEMPLATE="1"
+# Downloads container images. Uses the test pool for apps if none is set.
+# export TRUENAS_TEST_APPS="1"
 # export TRUENAS_TEST_CLOUD_BACKUP="1"
 # export TRUENAS_TEST_CLOUD_CREDENTIAL_ID="1"
 # export TRUENAS_TEST_CLOUD_BUCKET="my-bucket"
 # export TRUENAS_TEST_CLOUD_PATH="/backup"
 # export TRUENAS_TEST_CLOUD_PASSWORD="restic-password"
-# export TRUENAS_TEST_REPORTING_EXPORTER="1"
 # export TRUENAS_TEST_VMWARE="1"
 # export TRUENAS_TEST_VMWARE_HOST="esxi.example.com"
 # export TRUENAS_TEST_VMWARE_USER="root"

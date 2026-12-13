@@ -1,8 +1,6 @@
 package resources_test
 
 import (
-	"fmt"
-	"os"
 	"regexp"
 	"testing"
 
@@ -10,41 +8,44 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
-// TestAccAppDataSource_basic reads a specific TrueNAS App by id.
-// Env-gated because Apps require a dedicated apps pool + a known
-// pre-installed app name (TRUENAS_TEST_APP_NAME), the datasource
-// Read path is exercised without the heavyweight install in the
-// test.
+// Both data sources read an app that the test installs.
 func TestAccAppDataSource_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_APPS") != "1" {
-		t.Skip("set TRUENAS_TEST_APPS=1 and TRUENAS_TEST_APP_NAME to run")
-	}
-	name := os.Getenv("TRUENAS_TEST_APP_NAME")
-	if name == "" {
-		t.Skip("set TRUENAS_TEST_APP_NAME to point at an installed app")
-	}
-	dataSourceName := "data.truenas_app.test"
+	ws := testAccApps(t)
+	const name = "tf-acc-app-data"
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckAppDestroy("truenas_app.custom"),
 		Steps: []resource.TestStep{
 			{
-				Config: fmt.Sprintf(`
-provider "truenas" {}
-
+				Config: testAccAppConfigCustom(name, "one"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: testAccAppWaitRunning(ws, name),
+			},
+			{
+				Config: testAccAppConfigCustom(name, "one") + `
 data "truenas_app" "test" {
-  id = %q
+  id = truenas_app.custom.id
 }
-`, name),
+
+data "truenas_apps" "test" {
+  depends_on = [truenas_app.custom]
+}
+`,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PostApplyPostRefresh: []plancheck.PlanCheck{
 						plancheck.ExpectEmptyPlan(),
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(dataSourceName, "id", name),
-					resource.TestCheckResourceAttrSet(dataSourceName, "state"),
+					resource.TestCheckResourceAttr("data.truenas_app.test", "id", name),
+					resource.TestCheckResourceAttr("data.truenas_app.test", "state", "RUNNING"),
+					resource.TestCheckTypeSetElemNestedAttrs("data.truenas_apps.test", "apps.*", map[string]string{"id": name, "state": "RUNNING"}),
 				),
 			},
 		},
@@ -52,9 +53,6 @@ data "truenas_app" "test" {
 }
 
 func TestAccAppDataSource_notFound(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_APPS") != "1" {
-		t.Skip("set TRUENAS_TEST_APPS=1 to run")
-	}
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

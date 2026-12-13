@@ -23,8 +23,7 @@ import (
 // credit the resource with lifecycle coverage it does not have, which is what
 // the lifecycle invariant was reading it as. App's real coverage is
 // TestAccApp_basic in internal/resources/app_test.go, gated on
-// TRUENAS_TEST_APPS because installing an app needs pre-seeded container
-// images and reliable egress.
+// TRUENAS_TEST_APPS because installing an app downloads container images.
 //
 // What this does check is worth keeping: that the catalog an app install would
 // resolve against is reachable and labelled as expected.

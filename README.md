@@ -414,26 +414,23 @@ go test ./...
 TF_ACC=1 go test ./internal/resources/ -v -timeout 30m
 ```
 
-Some acceptance tests are gated behind an extra variable because they touch
-something global, need a prerequisite the test cannot create, or are slow.
-Four of them need nothing but the flag and pass against a stock box:
+Run the acceptance tests against a TrueNAS you can throw away. They change global
+settings and leave some at their defaults, and the pool in `TRUENAS_TEST_POOL`
+loses its scrub schedule.
 
-```bash
-TRUENAS_TEST_ACLTEMPLATE=1        # creates and deletes its own ACL template
-TRUENAS_TEST_REPORTING_EXPORTER=1 # creates and deletes its own exporter
-TRUENAS_TEST_CATALOG=1            # reads the built-in catalog
-TRUENAS_TEST_ALERTCLASSES=1       # writes the alert-class singleton, restored on destroy
-```
+Some acceptance tests run only when an extra variable is set, because they
+need something the test cannot create:
 
-The rest stay off for a reason, and the reason is not that they are broken:
-
-| gate | why it is off |
+| variable | what the tests need |
 |---|---|
-| `TRUENAS_TEST_IFACE` | a test VM usually has one NIC, and that NIC is the API path |
-| `TRUENAS_TEST_VM_ID` | needs a parent VM the test does not create |
-| `TRUENAS_TEST_KMIP` | changes key management, and wants a real KMIP server |
-| `TRUENAS_TEST_APPS`, `TRUENAS_TEST_CATALOG_APP` | need seeded container images and egress |
-| `TRUENAS_TEST_VMWARE`, `TRUENAS_TEST_CLOUD_*`, `TRUENAS_TEST_AD` | need external services |
+| `TRUENAS_TEST_POOL_DISKS` | two spare disks, named by serial number as `spare1,spare2`. The tests create pools on them and **wipe them** |
+| `TRUENAS_TEST_APPS=1` | internet access for container images. `TRUENAS_TEST_CATALOG_APP` names another catalog app than `syncthing` |
+| `TRUENAS_TEST_IFACE` | a network interface that is not the way to the API |
+| `TRUENAS_TEST_KMIP` | a KMIP server, and a box whose key management may change |
+| `TRUENAS_TEST_VMWARE`, `TRUENAS_TEST_CLOUD_*`, `TRUENAS_TEST_AD` | the external service |
+
+The [throwaway test box](scripts/README.md#a-throwaway-test-box) has the disks
+and runs the apps.
 
 ### Generate docs
 

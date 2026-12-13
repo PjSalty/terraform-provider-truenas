@@ -2,46 +2,48 @@ package resources_test
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+
+	"github.com/PjSalty/terraform-provider-truenas/internal/acctest"
 )
 
-// TestAccVMDataSource_basic reads a specific VM by id. Env-gated
-// because creating a VM via the resource path requires a dedicated
-// virt pool (TRUENAS_TEST_VM_ID points at an already-provisioned
-// VM so the datasource Read path is exercised without the heavy
-// resource create).
+// TestAccVMDataSource_basic reads a VM it creates. The VM is never started, so
+// the target needs no virtualization support.
 func TestAccVMDataSource_basic(t *testing.T) {
-	id := os.Getenv("TRUENAS_TEST_VM_ID")
-	if id == "" {
-		t.Skip("set TRUENAS_TEST_VM_ID=<vm-id> to run the VM datasource acc test")
-	}
 	dataSourceName := "data.truenas_vm.test"
+	name := fmt.Sprintf("tfaccvmds%d", acctest.ShortSuffix())
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckVMDestroy("truenas_vm.test"),
 		Steps: []resource.TestStep{
 			{
 				Config: fmt.Sprintf(`
 provider "truenas" {}
 
-data "truenas_vm" "test" {
-  id = %s
+resource "truenas_vm" "test" {
+  name   = %q
+  memory = 256
 }
-`, id),
+
+data "truenas_vm" "test" {
+  id = tonumber(truenas_vm.test.id)
+}
+`, name),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PostApplyPostRefresh: []plancheck.PlanCheck{
 						plancheck.ExpectEmptyPlan(),
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(dataSourceName, "id", id),
-					resource.TestCheckResourceAttrSet(dataSourceName, "name"),
+					resource.TestCheckResourceAttrPair(dataSourceName, "id", "truenas_vm.test", "id"),
+					resource.TestCheckResourceAttr(dataSourceName, "name", name),
+					resource.TestCheckResourceAttr(dataSourceName, "memory", "256"),
 				),
 			},
 		},

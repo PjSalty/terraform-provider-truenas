@@ -2,7 +2,6 @@ package resources_test
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"testing"
 
@@ -15,10 +14,6 @@ import (
 )
 
 func TestAccReportingExporter_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_REPORTING_EXPORTER") != "1" {
-		t.Skip("TRUENAS_TEST_REPORTING_EXPORTER=1 not set; skipping")
-	}
-
 	resourceName := "truenas_reporting_exporter.test"
 	// Unique per run. A fixed name meant one failed run left an exporter
 	// behind and every later run died on
@@ -126,9 +121,6 @@ func testAccCheckReportingExporterDisappears(resourceName string) resource.TestC
 }
 
 func TestAccReportingExporter_disappears(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_REPORTING_EXPORTER") != "1" {
-		t.Skip("TRUENAS_TEST_REPORTING_EXPORTER=1 not set; skipping")
-	}
 	resourceName := "truenas_reporting_exporter.test"
 	disappearsName := acctest.RandomName("tfaccgraphitedis")
 

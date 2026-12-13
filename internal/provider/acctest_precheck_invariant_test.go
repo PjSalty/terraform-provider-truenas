@@ -49,7 +49,7 @@ var precheckOrSkipRE = regexp.MustCompile(`(PreCheck:|t\.Skip\()`)
 // aws, terraform-provider-google, terraform-provider-cloudflare all
 // gate every TestAcc behind one). t.Skip is the alternative for tests
 // that need infrastructure beyond what PreCheck can validate (e.g.
-// TRUENAS_TEST_POOL_DISKS for pool creation).
+// spare disks for pool creation).
 //
 // Without this invariant a contributor can add a new TestAcc that
 // silently bypasses the gating and starts failing on developer

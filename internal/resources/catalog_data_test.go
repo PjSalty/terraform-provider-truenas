@@ -1,7 +1,6 @@
 package resources_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -12,12 +11,8 @@ import (
 // catalog. There is nothing to select by: the catalog is a singleton and its
 // id is Computed, so the configuration that used to set id = "TRUENAS" was
 // rejected outright with "Cannot set value for this attribute as the provider
-// has marked it as read-only". Env-gated because catalog operations touch
-// sync metadata that is global to the system.
+// has marked it as read-only".
 func TestAccCatalogDataSource_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_CATALOG") != "1" {
-		t.Skip("set TRUENAS_TEST_CATALOG=1 to run catalog datasource acc tests")
-	}
 	dataSourceName := "data.truenas_catalog.test"
 
 	resource.Test(t, resource.TestCase{

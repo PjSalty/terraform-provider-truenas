@@ -2,7 +2,6 @@ package resources_test
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -13,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
+	"github.com/PjSalty/terraform-provider-truenas/internal/acctest"
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
@@ -29,10 +29,7 @@ func testAccAppCatalogApp() string {
 }
 
 func TestAccApp_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_APPS") == "" {
-		t.Skip("Skipping truenas_app acceptance test: set TRUENAS_TEST_APPS=1 and " +
-			"ensure the target TrueNAS has the Apps service enabled with a pool configured.")
-	}
+	ws := testAccApps(t)
 
 	catalogApp := testAccAppCatalogApp()
 	appName := "tf-acc-app"
@@ -56,7 +53,14 @@ func TestAccApp_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceName, "train", "stable"),
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckResourceAttrSet(resourceName, "state"),
+					testAccAppWaitRunning(ws, appName),
 				),
+			},
+			// The same configuration must not replace an imported app.
+			{
+				ResourceName:    resourceName,
+				ImportState:     true,
+				ImportStateKind: resource.ImportBlockWithID,
 			},
 			// Import
 			{
@@ -90,22 +94,31 @@ func testAccAppWSClient(t *testing.T) *wsclient.Client {
 	return c
 }
 
-// testAccAppRequireDocker skips unless the target TrueNAS has the apps
-// service configured on a pool (docker.config reports a pool). Custom
-// compose apps need no catalog but still need docker placed on a pool.
-func testAccAppRequireDocker(t *testing.T, c *wsclient.Client) {
+// testAccApps returns a client for a TrueNAS that can run apps, which takes a
+// pool. One without a pool for apps gets the test pool, and loses it again
+// after the test, because the docker tests need apps switched off.
+func testAccApps(t *testing.T) *wsclient.Client {
 	t.Helper()
-	raw, err := c.Call(context.Background(), "docker.config", nil,
-		wsclient.CallOptions{Read: true, Idempotent: true})
+	if os.Getenv("TRUENAS_TEST_APPS") != "1" {
+		t.Skip("TRUENAS_TEST_APPS=1 not set, and these tests download container images")
+	}
+	ws := testAccAppWSClient(t)
+	setPool := func(pool truenas.Nullable[string]) {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if _, err := ws.UpdateDockerConfig(ctx, &truenas.DockerConfigUpdateRequest{Pool: pool}); err != nil {
+			t.Errorf("setting the pool for apps: %v", err)
+		}
+	}
+	cfg, err := ws.GetDockerConfig(context.Background())
 	if err != nil {
-		t.Skipf("skipping: docker.config query failed, apps service likely unconfigured: %v", err)
+		t.Fatal(err)
 	}
-	var cfg struct {
-		Pool string `json:"pool"`
+	if cfg.Pool == nil {
+		t.Cleanup(func() { setPool(truenas.Null[string]()) })
+		setPool(truenas.Value(testAccDatasetPool()))
 	}
-	if err := json.Unmarshal(raw, &cfg); err != nil || cfg.Pool == "" {
-		t.Skip("skipping: docker service has no pool configured on the target TrueNAS (docker.config pool is empty)")
-	}
+	return ws
 }
 
 // testAccAppComposeYAML renders the minimal busybox compose used by
@@ -125,9 +138,9 @@ func testAccAppComposeYAML(env string) string {
 // RUNNING, tolerating the documented DEPLOYING-to-RUNNING transition.
 // busybox sleep has no healthcheck, so it always settles. Bounded at
 // 2 minutes.
-func testAccAppWaitRunning(t *testing.T, c *wsclient.Client, appName string) resource.TestCheckFunc {
+func testAccAppWaitRunning(c *wsclient.Client, appName string) resource.TestCheckFunc {
 	return func(_ *terraform.State) error {
-		deadline := time.Now().Add(2 * time.Minute)
+		deadline := time.Now().Add(5 * time.Minute)
 		last := ""
 		for time.Now().Before(deadline) {
 			app, err := c.GetApp(context.Background(), appName)
@@ -156,12 +169,7 @@ func testAccAppWaitRunning(t *testing.T, c *wsclient.Client, appName string) res
 // exist server-side. Formatting tolerance is pinned at unit level
 // (customtypes NormalizedYAML semantic equality, reconcile tests).
 func TestAccApp_customCompose(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_APPS") == "" {
-		t.Skip("Skipping truenas_app acceptance test: set TRUENAS_TEST_APPS=1 and " +
-			"ensure the target TrueNAS has the Apps service enabled with a pool configured.")
-	}
-	ws := testAccAppWSClient(t)
-	testAccAppRequireDocker(t, ws)
+	ws := testAccApps(t)
 
 	appName := "tf-acc-app-compose"
 	resourceName := "truenas_app.custom"
@@ -183,7 +191,7 @@ func TestAccApp_customCompose(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "app_name", appName),
 					resource.TestMatchResourceAttr(resourceName, "state", regexp.MustCompile(`^(RUNNING|DEPLOYING)$`)),
-					testAccAppWaitRunning(t, ws, appName),
+					testAccAppWaitRunning(ws, appName),
 					resource.TestCheckResourceAttrSet(resourceName, "id"),
 					resource.TestCheckNoResourceAttr(resourceName, "catalog_app"),
 				),
@@ -200,7 +208,7 @@ func TestAccApp_customCompose(t *testing.T) {
 						plancheck.ExpectEmptyPlan(),
 					},
 				},
-				Check: testAccAppWaitRunning(t, ws, appName),
+				Check: testAccAppWaitRunning(ws, appName),
 			},
 			// import: custom_compose cannot round-trip, the middleware
 			// stores the parsed compose, not the string
@@ -252,7 +260,7 @@ func TestAccApp_customCompose(t *testing.T) {
 						plancheck.ExpectEmptyPlan(),
 					},
 				},
-				Check: testAccAppWaitRunning(t, ws, appName),
+				Check: testAccAppWaitRunning(ws, appName),
 			},
 		},
 	})
@@ -297,8 +305,14 @@ func testAccCheckAppDestroy(resourceName string) resource.TestCheckFunc {
 		if !ok {
 			return nil
 		}
-		if rs.Primary.ID == "" {
-			return fmt.Errorf("app ID not set")
+		c, err := acctest.Client()
+		if err != nil {
+			return err
+		}
+		ctx, cancel := acctest.Ctx()
+		defer cancel()
+		if _, err := c.GetApp(ctx, rs.Primary.ID); !wsclient.IsNotFound(err) {
+			return fmt.Errorf("app %q is still there: %w", rs.Primary.ID, err)
 		}
 		return nil
 	}

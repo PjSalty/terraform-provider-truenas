@@ -2,7 +2,6 @@ package resources_test
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"testing"
 
@@ -15,10 +14,6 @@ import (
 )
 
 func TestAccFilesystemACLTemplate_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_ACLTEMPLATE") != "1" {
-		t.Skip("TRUENAS_TEST_ACLTEMPLATE=1 not set; skipping")
-	}
-
 	resourceName := "truenas_filesystem_acl_template.test"
 
 	resource.Test(t, resource.TestCase{
@@ -120,9 +115,6 @@ func testAccCheckFilesystemACLTemplateDisappears(resourceName string) resource.T
 }
 
 func TestAccFilesystemACLTemplate_disappears(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_ACLTEMPLATE") != "1" {
-		t.Skip("TRUENAS_TEST_ACLTEMPLATE=1 not set; skipping")
-	}
 	resourceName := "truenas_filesystem_acl_template.test"
 
 	resource.Test(t, resource.TestCase{

@@ -46,7 +46,6 @@ var singletonResourceTestFiles = map[string]string{
 	"smb_config_test.go":         "singleton, destroy resets the singleton",
 	"snmp_config_test.go":        "singleton, destroy resets the singleton",
 	"ssh_config_test.go":         "singleton, destroy resets the singleton",
-	"systemdataset_test.go":      "singleton, destroy resets pool assignment to boot pool",
 	"system_update_test.go":      "singleton, destroy resets the singleton",
 	"ups_config_test.go":         "singleton, destroy resets the singleton",
 }
