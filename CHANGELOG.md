@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `truenas_share_nfs` now clears existing allowed hosts or networks when an update sets the corresponding list to empty.
+- `truenas_share_nfs`: removing or emptying `hosts`, `networks` or `security`
+  on an existing share now clears it. The empty list was left out of the
+  request, so TrueNAS kept the old entries and the apply failed with
+  "Provider produced inconsistent result after apply".
+  Contributed by @rarosalion as GitHub #45.
 
 ## [3.5.0] - 2026-11-23
 

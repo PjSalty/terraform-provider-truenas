@@ -125,6 +125,88 @@ resource "truenas_share_nfs" "test" {
 	})
 }
 
+// TestAccShareNFSResource_clearLists removes hosts, networks and security
+// from the configuration and reads the share back from TrueNAS: all three must
+// be empty there, not only in state. Regression test for #45.
+func TestAccShareNFSResource_clearLists(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	ds := randomName("acctestnfs")
+	config := func(lists string) string {
+		return fmt.Sprintf(`
+resource "truenas_dataset" "nfs_backing" {
+  pool = "test"
+  name = %q
+}
+
+resource "truenas_share_nfs" "test" {
+  path = truenas_dataset.nfs_backing.mount_point
+%s
+}
+`, ds, lists)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config(`
+  hosts    = ["10.0.0.1", "10.0.0.2"]
+  networks = ["192.168.50.0/24"]
+  security = ["SYS"]
+`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "hosts.#", "2"),
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "networks.#", "1"),
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "security.#", "1"),
+				),
+			},
+			{
+				Config: config(""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("truenas_share_nfs.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "hosts.#", "0"),
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "networks.#", "0"),
+					resource.TestCheckResourceAttr("truenas_share_nfs.test", "security.#", "0"),
+					func(s *terraform.State) error {
+						id, err := strconv.Atoi(s.RootModule().Resources["truenas_share_nfs.test"].Primary.ID)
+						if err != nil {
+							return err
+						}
+						c, err := testAccClient()
+						if err != nil {
+							return err
+						}
+						ctx, cancel := testAccCtx()
+						defer cancel()
+						share, err := c.GetNFSShare(ctx, id)
+						if err != nil {
+							return err
+						}
+						if n := len(share.Hosts) + len(share.Networks) + len(share.Security); n != 0 {
+							return fmt.Errorf("TrueNAS still has hosts %v, networks %v, security %v", share.Hosts, share.Networks, share.Security)
+						}
+						return nil
+					},
+				),
+			},
+		},
+	})
+}
+
 // TestAccShareNFSResource_disappears deletes the NFS share out-of-band via
 // the client and verifies Terraform detects the drift, a non-empty plan
 // must follow.

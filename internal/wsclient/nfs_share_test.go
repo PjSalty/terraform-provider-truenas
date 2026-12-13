@@ -152,7 +152,7 @@ func TestUpdateNFSShare(t *testing.T) {
 			return nil, &RPCError{Code: CodeMethodNotFound, Message: method}
 		}
 		update := params[1].(map[string]interface{})
-		for _, field := range []string{"hosts", "networks"} {
+		for _, field := range []string{"hosts", "networks", "security"} {
 			if _, exists := update[field]; exists {
 				t.Errorf("unset %s should be omitted from update: %v", field, update)
 			}
@@ -177,7 +177,7 @@ func TestUpdateNFSShare_clearAccessLists(t *testing.T) {
 			return nil, &RPCError{Code: CodeMethodNotFound, Message: method}
 		}
 		update := params[1].(map[string]interface{})
-		for _, field := range []string{"hosts", "networks"} {
+		for _, field := range []string{"hosts", "networks", "security"} {
 			values, ok := update[field].([]interface{})
 			if !ok || len(values) != 0 {
 				t.Errorf("%s should be an empty array, got %v", field, update[field])
@@ -192,6 +192,7 @@ func TestUpdateNFSShare_clearAccessLists(t *testing.T) {
 	_, err = c.UpdateNFSShare(ctx, 4, &types.NFSShareUpdateRequest{
 		Hosts:    []string{},
 		Networks: []string{},
+		Security: []string{},
 	})
 	if err != nil {
 		t.Fatalf("UpdateNFSShare: %v", err)

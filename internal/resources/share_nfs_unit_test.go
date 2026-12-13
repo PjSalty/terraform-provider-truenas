@@ -5,9 +5,56 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
+	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
+
+// TestNFSShareResource_Update_ClearsLists plans the three list attributes
+// empty, which is what removing them from the configuration plans, and checks
+// the request carries [] for each. Leaving the key out keeps the old entries.
+func TestNFSShareResource_Update_ClearsLists(t *testing.T) {
+	ctx := context.Background()
+	var sent map[string]interface{}
+	ts := wsclient.NewTestServer(t, func(_ context.Context, method string, params []interface{}) (interface{}, *wsclient.RPCError) {
+		if method != "sharing.nfs.update" {
+			return nil, &wsclient.RPCError{Code: wsclient.CodeMethodNotFound, Message: method}
+		}
+		sent, _ = params[1].(map[string]interface{})
+		return map[string]interface{}{
+			"id": 4, "path": "/mnt/tank/y", "enabled": true,
+			"hosts": []string{}, "networks": []string{}, "security": []string{},
+		}, nil
+	})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &NFSShareResource{client: c}
+	sch := schemaOf(t, ctx, r)
+
+	values := func(hosts, networks, security tftypes.Value) map[string]tftypes.Value {
+		return map[string]tftypes.Value{
+			"id": str("4"), "path": str("/mnt/tank/y"), "enabled": flag(true), "readonly": flag(false),
+			"hosts": hosts, "networks": networks, "security": security,
+		}
+	}
+	state := stateFromValues(t, ctx, sch, values(strList("10.0.0.1"), strList("10.0.0.0/24"), strList("SYS")))
+	plan := planFromValues(t, ctx, sch, values(strList(), strList(), strList()))
+	resp := &resource.UpdateResponse{State: state}
+	r.Update(ctx, resource.UpdateRequest{State: state, Plan: plan}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Update: %v", resp.Diagnostics)
+	}
+
+	for _, field := range []string{"hosts", "networks", "security"} {
+		got, ok := sent[field].([]interface{})
+		if !ok || len(got) != 0 {
+			t.Errorf("%s: sent %v, want []", field, sent[field])
+		}
+	}
+}
 
 func TestNFSShareResource_MapResponseToModel_Cases(t *testing.T) {
 	r := &NFSShareResource{}

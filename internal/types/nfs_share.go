@@ -34,6 +34,9 @@ type NFSShareCreateRequest struct {
 }
 
 // NFSShareUpdateRequest represents the request to update an NFS share.
+//
+// Hosts, Networks and Security are omitzero, not omitempty: a nil list is left
+// out and keeps what TrueNAS has, an empty one is sent as [] and clears it.
 type NFSShareUpdateRequest struct {
 	Path         string   `json:"path,omitempty"`
 	Aliases      []string `json:"aliases,omitempty"`
@@ -44,7 +47,7 @@ type NFSShareUpdateRequest struct {
 	MaprootGroup string   `json:"maproot_group,omitempty"`
 	MapallUser   string   `json:"mapall_user,omitempty"`
 	MapallGroup  string   `json:"mapall_group,omitempty"`
-	Security     []string `json:"security,omitempty"`
+	Security     []string `json:"security,omitzero"`
 	Enabled      *bool    `json:"enabled,omitempty"`
 	Networks     []string `json:"networks,omitzero"`
 }
