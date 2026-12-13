@@ -72,9 +72,6 @@ func TestAccDataset_basic(t *testing.T) {
 				ResourceName:      resourceName,
 				ImportState:       true,
 				ImportStateVerify: true,
-				// parent_dataset is not returned by the API in a form that
-				// always round-trips; skip it in import verification.
-				ImportStateVerifyIgnore: []string{"parent_dataset"},
 			},
 		},
 	})

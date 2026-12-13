@@ -17,6 +17,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+
+	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
+	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
 // genAccSelfSignedCert produces a PEM-encoded ECDSA P-256 self-signed CA
@@ -161,6 +164,76 @@ resource "truenas_certificate" "test" {
 					},
 				},
 				Check: resource.TestCheckResourceAttr("truenas_certificate.test", "name", name2),
+			},
+		},
+	})
+}
+
+// TestAccCertificateResource_adopt imports a certificate that exists on
+// TrueNAS and applies its configuration. TrueNAS never returns the private
+// key, so the state has none. The apply must save the configured key and keep
+// the certificate.
+func TestAccCertificateResource_adopt(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	testAccPreCheck(t)
+	name := randomName("acctest-cert-adopt")
+	certPEM, keyPEM, err := genAccSelfSignedCert("acctest-adopt.example.com")
+	if err != nil {
+		t.Fatalf("gen self-signed cert: %s", err)
+	}
+	c, err := testAccClient()
+	if err != nil {
+		t.Fatalf("building API client: %s", err)
+	}
+	ctx, cancel := testAccCtx()
+	defer cancel()
+	cert, err := c.CreateCertificate(ctx, &truenas.CertificateCreateRequest{
+		Name: name, CreateType: "CERTIFICATE_CREATE_IMPORTED", CertificateData: certPEM, Privatekey: keyPEM,
+	})
+	if err != nil {
+		t.Fatalf("creating the certificate: %s", err)
+	}
+	t.Cleanup(func() {
+		// Gone already, unless a step failed before the test could destroy it.
+		ctx, cancel := testAccCtx()
+		defer cancel()
+		if err := c.DeleteCertificate(ctx, cert.ID); err != nil && !wsclient.IsNotFound(err) {
+			t.Errorf("deleting the certificate: %s", err)
+		}
+	})
+
+	config := fmt.Sprintf(`
+resource "truenas_certificate" "test" {
+  name        = %q
+  create_type = "CERTIFICATE_CREATE_IMPORTED"
+  certificate = %q
+  privatekey  = %q
+}
+`, name, certPEM, keyPEM)
+	id := strconv.Itoa(cert.ID)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             config,
+				ResourceName:       "truenas_certificate.test",
+				ImportState:        true,
+				ImportStateId:      id,
+				ImportStatePersist: true,
+			},
+			{
+				Config: config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("truenas_certificate.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.TestCheckResourceAttr("truenas_certificate.test", "id", id),
 			},
 		},
 	})

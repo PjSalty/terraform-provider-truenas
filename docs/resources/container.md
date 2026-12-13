@@ -109,16 +109,10 @@ The `timeouts` block supports:
 terraform import truenas_container.web 1
 ```
 
-`image` and `pool` cannot be recovered by an import. Both exist only on the
-API's create model, so no read returns them and an imported container has
-neither in state. Both are also `RequiresReplace`, which would normally make the
-first apply after an import destroy and recreate the container you just adopted.
-The provider suppresses that one case: while state has no value to compare
-against, the configured `image` and `pool` are accepted as-is. A later change to
-either replaces normally.
-
-Put the values the container was actually built from in your configuration.
-Nothing validates them against reality, because nothing can.
+TrueNAS does not report the image a container was created from. After an import,
+the first apply saves the configured `image` and keeps the container. A later
+change replaces it. Configure the image the container was really built from: the
+provider cannot check it.
 
 ## Behavior notes
 

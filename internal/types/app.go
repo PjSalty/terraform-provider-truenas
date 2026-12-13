@@ -18,6 +18,19 @@ type App struct {
 	Metadata         json.RawMessage `json:"metadata,omitempty"`
 }
 
+// CatalogSource returns the catalog app and the train this app was installed
+// from. Both are empty when TrueNAS does not report them.
+func (a *App) CatalogSource() (name, train string) {
+	var source struct {
+		Name  string `json:"name"`
+		Train string `json:"train"`
+	}
+	if err := json.Unmarshal(a.Metadata, &source); err != nil {
+		return "", ""
+	}
+	return source.Name, source.Train
+}
+
 // AppCreateRequest represents the body for POST /app / app.create.
 //
 // Values is a free-form object, the resource serializes it from a

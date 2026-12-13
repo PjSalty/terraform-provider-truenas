@@ -1,6 +1,7 @@
 package resources_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/acctest"
+	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
@@ -127,10 +129,70 @@ func TestAccContainer_basic(t *testing.T) {
 				ResourceName:      resourceName,
 				ImportState:       true,
 				ImportStateVerify: true,
-				// image and pool are create-only: both are excluded from
-				// the upstream entry, so an imported container reports
-				// neither and a verify would compare them against nothing.
-				ImportStateVerifyIgnore: []string{"image", "pool", "timeouts"},
+				// image is create-only. TrueNAS does not report it, so a
+				// verify would compare it against nothing.
+				ImportStateVerifyIgnore: []string{"image", "timeouts"},
+			},
+		},
+	})
+}
+
+// Importing a container that exists and applying its configuration must keep
+// it. TrueNAS does not report the image, so the state has none.
+func TestAccContainer_adopt(t *testing.T) {
+	if !acctestEnabled() {
+		t.Skip("TF_ACC must be set for acceptance tests")
+	}
+	testAccContainerPreCheck(t)
+	name := fmt.Sprintf("tf-acc-ct-adopt-%d", acctest.ShortSuffix())
+	resourceName := "truenas_container.test"
+	imageName, imageVersion := testAccContainerImage(t)
+
+	c, err := acctest.Client()
+	if err != nil {
+		t.Fatalf("building API client: %v", err)
+	}
+	pool := testAccDatasetPool()
+	container, err := c.CreateContainer(context.Background(), &truenas.ContainerCreateRequest{
+		Name: name, Pool: &pool, Image: truenas.ContainerImageRef{Name: imageName, Version: imageVersion},
+	})
+	if err != nil {
+		t.Fatalf("creating the container: %v", err)
+	}
+	t.Cleanup(func() {
+		// Gone already, unless a step failed before the test could destroy it.
+		if err := c.DeleteContainer(context.Background(), container.ID, nil); err != nil && !wsclient.IsNotFound(err) {
+			t.Errorf("deleting the container: %v", err)
+		}
+	})
+
+	id := strconv.Itoa(container.ID)
+	config := testAccContainerConfig(t, name, "adopted", true)
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckContainerDestroy(resourceName),
+		Steps: []resource.TestStep{
+			{
+				Config:             config,
+				ResourceName:       resourceName,
+				ImportState:        true,
+				ImportStateId:      id,
+				ImportStatePersist: true,
+			},
+			{
+				Config: config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "id", id),
+					resource.TestCheckResourceAttr(resourceName, "pool", pool),
+				),
 			},
 		},
 	})

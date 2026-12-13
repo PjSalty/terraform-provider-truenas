@@ -44,9 +44,8 @@ var ignoreFieldRE = regexp.MustCompile(`"([^"]+)"`)
 var allowedIgnoreFields = map[string]string{
 	// Create-only inputs the entry model does not carry, so no read can
 	// return them.
-	"container_test.go::image":              "computed-but-not-readable: image is on ContainerCreate only, ContainerEntry has no image field, so no read can report it (ModifyPlan stops this forcing a replace after import)",
+	"container_test.go::image":              "computed-but-not-readable: image is on ContainerCreate only, ContainerEntry has no image field, so no read can report it (RequiresReplaceIfChanged keeps an imported container)",
 	"container_device_test.go::timeouts":    "provider-side only: the timeouts block is Terraform config, never round-tripped through the API",
-	"container_test.go::pool":               "computed-but-not-readable: pool is on ContainerCreate only, ContainerEntry has no pool field, so no read can report it (ModifyPlan stops this forcing a replace after import)",
 	"container_test.go::timeouts":           "provider-side only: the timeouts block is Terraform config, never round-tripped through the API",
 	"certificate_test.go::timeouts":         "provider-side only: the timeouts block is Terraform config, never round-tripped through the API",
 	"certificate_test.go::create_type":      "derived, not returned: certificate.query has no create_type, so ImportState derives it from cert_type_CSR and acme_uri; IMPORTED_CSR stays indistinguishable from IMPORTED once the certificate exists",
@@ -104,18 +103,8 @@ var allowedIgnoreFields = map[string]string{
 	"vm_test.go::status": "computed status reflects runtime state, not config",
 
 	// App / container chart values: TrueNAS canonicalises and may strip nulls.
-	"app_test.go::values":            "chart values JSON is canonicalised by TrueNAS; not bit-exact on read",
-	"app_test.go::catalog_app":       "create-time selector: replaced by the resolved chart ID on read",
-	"app_test.go::train":             "create-time selector: replaced by the resolved chart ID on read",
-	"app_test.go::remove_images":     "destroy-time flag: not persisted",
-	"app_test.go::remove_ix_volumes": "destroy-time flag: not persisted",
-	"app_test.go::custom_compose":    "config-authoritative, middleware stores parsed compose, no string round-trip",
-	"app_test.go::state":             "volatile runtime attribute: DEPLOYING to RUNNING transition races the import step",
-
-	// Storage edge cases.
-	"dataset_test.go::parent_dataset": "convenience attribute used to scope ZFS path resolution; not stored",
-	"zvol_test.go::volsize":           "TrueNAS rounds volsize to the nearest volblocksize multiple; the read value can differ from the requested input bytes",
-	"zvol_test.go::volblocksize":      "set at create-time only; treated as immutable RequiresReplace and not round-tripped via state import on every test fixture",
+	"app_test.go::custom_compose": "config-authoritative, middleware stores parsed compose, no string round-trip",
+	"app_test.go::state":          "volatile runtime attribute: DEPLOYING to RUNNING transition races the import step",
 
 	// Certificate create-flow inputs that don't round-trip.
 	"acc_certificate_test.go::privatekey":  "private key is write-only at import; only the certificate body is returned on read",

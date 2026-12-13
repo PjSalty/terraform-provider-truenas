@@ -26,6 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/planhelpers"
+	"github.com/PjSalty/terraform-provider-truenas/internal/planmodifiers"
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
@@ -263,7 +264,7 @@ func (r *ContainerResource) Schema(ctx context.Context, _ resource.SchemaRequest
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			// Create-only upstream: image is excluded from the update model.
@@ -271,7 +272,7 @@ func (r *ContainerResource) Schema(ctx context.Context, _ resource.SchemaRequest
 				Description: "Image the container is created from. Changing this forces a new container.",
 				Required:    true,
 				PlanModifiers: []planmodifier.Object{
-					objectplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 				Attributes: map[string]schema.Attribute{
 					"name": schema.StringAttribute{
@@ -391,62 +392,9 @@ func (r *ContainerResource) ValidateConfig(ctx context.Context, req resource.Val
 	}
 }
 
-// ModifyPlan surfaces the destroy warning, and keeps an imported
-// container from being replaced on its first apply.
-//
-// image and pool exist only on the upstream CREATE model: ContainerEntry
-// carries neither, so no read can ever report them. On a normal refresh
-// that is harmless, Read leaves the prior state values alone. After
-// `terraform import` there are no prior values at all, so state holds null
-// while the configuration names an image and a pool, and a RequiresReplace
-// attribute turns that into destroy-and-recreate of a container the
-// operator just adopted.
-//
-// Since the server cannot tell us which image or pool a container came
-// from, the only honest handling is to accept what the configuration says:
-// drop the replace for exactly those attributes, and only while state has
-// no value to compare against. A later change to either still replaces
-// normally, because by then state holds what the last apply set.
+// ModifyPlan warns when the plan destroys the container.
 func (r *ContainerResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	planhelpers.WarnOnDestroy(ctx, req, resp, "truenas_container")
-	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
-		// Destroy or create: there is no adopted-state case to handle.
-		return
-	}
-
-	var state ContainerResourceModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	adopted := make([]path.Path, 0, 2)
-	if containerImageUnset(state.Image) {
-		adopted = append(adopted, path.Root("image"))
-	}
-	if state.Pool.IsNull() || state.Pool.IsUnknown() || state.Pool.ValueString() == "" {
-		adopted = append(adopted, path.Root("pool"))
-	}
-	if len(adopted) == 0 {
-		return
-	}
-
-	kept := make([]path.Path, 0, len(resp.RequiresReplace))
-	for _, p := range resp.RequiresReplace {
-		var carved bool
-		for _, a := range adopted {
-			if p.Equal(a) {
-				carved = true
-				break
-			}
-		}
-		if carved {
-			continue
-		}
-		kept = append(kept, p)
-	}
-	resp.RequiresReplace = kept
-	tflog.Debug(ctx, "container has create-only attributes missing from state (imported); accepting the configured values without replacing",
-		map[string]interface{}{"attributes": fmt.Sprint(adopted)})
 }
 
 // buildCreateRequest turns a plan into a container.create body. Only
@@ -643,6 +591,12 @@ func (r *ContainerResource) mapResponseToModel(ctx context.Context, c *truenas.C
 	model.Time = types.StringValue(c.Time)
 	model.ShutdownTimeout = types.Int64Value(int64(c.ShutdownTimeout))
 	model.Dataset = types.StringValue(c.Dataset)
+	// TrueNAS reports the pool only as the first part of the dataset. A value
+	// that is there stays, because an empty one means the preferred pool.
+	if model.Pool.IsNull() || model.Pool.IsUnknown() {
+		pool, _, _ := strings.Cut(c.Dataset, "/")
+		model.Pool = types.StringValue(pool)
+	}
 	model.Init = types.StringValue(c.Init)
 	model.InitDir = containerStr(c.InitDir)
 	model.InitUser = containerStr(c.InitUser)
@@ -703,20 +657,6 @@ func (r *ContainerResource) mapResponseToModel(ctx context.Context, c *truenas.C
 	if !diags.HasError() {
 		model.Status = statusObj
 	}
-}
-
-// containerImageUnset reports whether state carries no usable image.
-//
-// Straight after an import the whole object is null. Defensive against the
-// other shape too: an object whose name is null or empty is not an image
-// anyone can compare against, and treating it as one would force a replace
-// on a container the operator just adopted.
-func containerImageUnset(o types.Object) bool {
-	if o.IsNull() || o.IsUnknown() {
-		return true
-	}
-	name, ok := o.Attributes()["name"].(types.String)
-	return !ok || name.IsNull() || name.IsUnknown() || name.ValueString() == ""
 }
 
 // containerStr renders a nullable upstream string as a known empty string.

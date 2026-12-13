@@ -99,8 +99,8 @@ The following arguments are supported:
 * `app_name` - (Required) The app name. Must be lowercase alphanumeric with hyphens, starting with a letter (e.g. 'my-app'). Immutable after creation. Changing this attribute forces a new resource to be created.
 * `catalog_app` - (Optional) The catalog app slug to install (e.g. 'minio', 'plex'). Exactly one of `catalog_app` or `custom_compose` must be set. Immutable after creation. Changing this attribute forces a new resource to be created.
 * `custom_compose` - (Optional) Raw Docker Compose YAML for a custom app install. Exactly one of `catalog_app` or `custom_compose` must be set, and it conflicts with the catalog-only knobs (`train`, `version`, `values`). Content edits apply in place; converting between catalog and custom forces replacement. See the drift semantics above.
-* `train` - (Optional) The catalog train (e.g. 'stable', 'enterprise', 'community'). Immutable after creation. Default: `stable`. Changing this attribute forces a new resource to be created.
-* `version` - (Optional) The app chart version to install (e.g. '1.2.3'). Defaults to 'latest'. Immutable after creation, use the TrueNAS upgrade workflow for in-place version changes. Default: `latest`. Changing this attribute forces a new resource to be created.
+* `train` - (Optional) The catalog train (e.g. 'stable', 'enterprise', 'community'). Left out, a new app is installed from `stable`, and an existing app keeps the train it has. Changing it forces a new resource to be created.
+* `version` - (Optional) The app chart version to install (e.g. '1.2.3'). Defaults to 'latest'. Immutable after creation, use the TrueNAS upgrade workflow for in-place version changes. Default: `latest`. Changing this attribute forces a new resource to be created, except from `latest` to the version that is installed.
 * `values` - (Optional) JSON-encoded values object passed to the app. Arbitrary chart configuration, the provider does not validate structure. Default: `{}`.
 * `remove_images` - (Optional) On destroy, remove associated container images (default true).
 * `remove_ix_volumes` - (Optional) On destroy, also remove ix-volumes (default false, DANGEROUS).
@@ -135,6 +135,10 @@ The `truenas_app` resource can be imported using its identifier:
 #!/usr/bin/env bash
 terraform import truenas_app.example plex
 ```
+
+The import reads `catalog_app` and `train` from TrueNAS. `version` is imported
+as `latest`; a configuration that names the installed version keeps the app.
+`values` are not read back, so the first apply sends the configured ones.
 
 For custom compose apps the original YAML string cannot be recovered (the
 middleware stores the parsed document), so the first refresh after import

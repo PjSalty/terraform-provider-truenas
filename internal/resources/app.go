@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
@@ -25,6 +26,7 @@ import (
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/customtypes"
 	"github.com/PjSalty/terraform-provider-truenas/internal/planhelpers"
+	"github.com/PjSalty/terraform-provider-truenas/internal/planmodifiers"
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/validators"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
@@ -114,7 +116,7 @@ func (r *AppResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp
 					stringvalidator.LengthBetween(1, 255),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"custom_compose": schema.StringAttribute{
@@ -139,28 +141,27 @@ func (r *AppResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp
 					),
 				},
 			},
+			// No Default: an app that is there keeps its train when the
+			// configuration does not name one. A default would replace it.
 			"train": schema.StringAttribute{
 				Description: "The catalog train (e.g. 'stable', 'enterprise', 'community', 'test'). " +
-					"Immutable after creation.",
+					"Immutable after creation. A new app is installed from 'stable' when it is " +
+					"left out, and an existing app keeps the train it has.",
 				Optional: true,
 				Computed: true,
-				Default:  stringdefault.StaticString("stable"),
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 64),
 				},
 				PlanModifiers: []planmodifier.String{
-					// UseStateForUnknown must run ahead of RequiresReplace so
-					// that omitting the (defaulted) attribute from HCL on a
-					// subsequent apply does not plan as Unknown and falsely
-					// trigger destroy+create. See certificate.go key_type.
 					stringplanmodifier.UseStateForUnknown(),
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"version": schema.StringAttribute{
 				Description: "The app chart version to install (e.g. '1.2.3'). " +
 					"Defaults to 'latest'. Immutable after creation, use the TrueNAS " +
-					"upgrade workflow for in-place version changes.",
+					"upgrade workflow for in-place version changes. Changing 'latest' to the " +
+					"installed version keeps the app.",
 				Optional: true,
 				Computed: true,
 				Default:  stringdefault.StaticString("latest"),
@@ -169,7 +170,7 @@ func (r *AppResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.RequiresReplaceIf(appVersionChanged, appVersionChangedDesc, appVersionChangedDesc),
 				},
 			},
 			"values": schema.StringAttribute{
@@ -248,6 +249,21 @@ func appComposeKindFlip(ctx context.Context, req planmodifier.StringRequest, res
 	resp.RequiresReplace = true
 }
 
+const appVersionChangedDesc = "replaces the app when version changes, except from latest to the installed version"
+
+// appVersionChanged replaces the app for another version. Pinning the version
+// that is already installed changes nothing, so it keeps the app. An imported
+// app is in state as latest, and its configuration may name that version.
+func appVersionChanged(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	var installed types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("human_version"), &installed)...)
+	// TrueNAS writes it as <app version>_<catalog version>, or as the catalog
+	// version alone when the two are the same.
+	have, want := installed.ValueString(), req.PlanValue.ValueString()
+	pinned := req.StateValue.ValueString() == "latest" && (have == want || strings.HasSuffix(have, "_"+want))
+	resp.RequiresReplace = !pinned
+}
+
 // ConfigValidators enforces the catalog vs custom install shape at
 // config-validation time, before any network round-trip: exactly one
 // of catalog_app / custom_compose must be set, and the catalog-only
@@ -301,6 +317,10 @@ func (r *AppResource) Create(ctx context.Context, req resource.CreateRequest, re
 
 	ctx, cancel := planhelpers.WithCreateTimeout(ctx, plan.Timeouts, &resp.Diagnostics)
 	defer cancel()
+
+	if plan.Train.IsUnknown() {
+		plan.Train = types.StringValue("stable")
+	}
 
 	var createReq *truenas.AppCreateRequest
 	if !plan.CustomCompose.IsNull() {
@@ -389,6 +409,15 @@ func (r *AppResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	}
 
 	r.mapResponseToModel(app, &state)
+
+	// An import leaves catalog_app empty. Only then, because the train can
+	// change later without the app being a different one.
+	if !app.CustomApp && state.CatalogApp.ValueString() == "" {
+		if name, train := app.CatalogSource(); name != "" {
+			state.CatalogApp = types.StringValue(name)
+			state.Train = types.StringValue(train)
+		}
+	}
 
 	if app.CustomApp {
 		// imported custom apps: ImportState seeds catalog_app to ""
@@ -519,10 +548,10 @@ func (r *AppResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	tflog.Trace(ctx, "Delete App success")
 }
 
-// ImportState seeds the non-recoverable attributes with neutral
-// defaults. catalog_app is seeded "" because the server does not
-// return the original slug; for custom apps the first Read clears it
-// to null and fills custom_compose with a canonical dump of the
+// ImportState seeds the attributes TrueNAS does not report with neutral
+// defaults. catalog_app is seeded "", and the first Read fills it and
+// train from the app's metadata. For custom apps that Read clears it to
+// null and fills custom_compose with a canonical dump of the
 // server's stored compose (see reconcileCustomCompose), so a config
 // that matches the server structurally plans clean right after
 // import.
