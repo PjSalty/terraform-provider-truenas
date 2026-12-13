@@ -211,6 +211,7 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_systemdataset`           | System dataset pool assignment.            |
 | `truenas_filesystem_acl`          | POSIX/NFSv4 ACL on a filesystem path.      |
 | `truenas_filesystem_acl_template` | Reusable ACL template.                     |
+| `truenas_directory`               | Directory on a filesystem path.            |
 
 ### Sharing
 
@@ -218,6 +219,7 @@ generated docs under `docs/resources/`, and a runnable example under
 | --------------------------- | ---------------------------------------- |
 | `truenas_share_nfs`         | NFSv3/v4 share.                          |
 | `truenas_share_smb`         | SMB/CIFS share.                          |
+| `truenas_share_webshare`    | WebShare share (27.0, licensed).         |
 | `truenas_iscsi_global`      | iSCSI global configuration (singleton).  |
 | `truenas_iscsi_portal`      | iSCSI portal (listen address/port).      |
 | `truenas_iscsi_initiator`   | iSCSI authorized initiator group.        |
@@ -244,6 +246,9 @@ generated docs under `docs/resources/`, and a runnable example under
 | -------------------- | ------------------------------------------------- |
 | `truenas_vm`         | KVM virtual machine.                              |
 | `truenas_vm_device`  | VM device (DISK, NIC, DISPLAY, USB, RAW, CDROM).  |
+| `truenas_container`  | LXC container (27.0).                             |
+| `truenas_container_device` | Device attached to a container (27.0).      |
+| `truenas_lxc_config` | System-wide container settings (27.0, singleton). |
 | `truenas_vmware`     | VMware snapshot integration credentials.          |
 | `truenas_app`        | TrueCharts/SCALE Apps Helm release.               |
 | `truenas_catalog`    | SCALE Apps catalog.                               |
@@ -278,6 +283,7 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_init_script`      | Init/shutdown script hook.                    |
 | `truenas_tunable`          | Kernel sysctl tunable.                        |
 | `truenas_ntp_server`       | Time server.                                  |
+| `truenas_system_update`    | Update check and update profile (singleton).  |
 | `truenas_system_security`  | Required NTS, FIPS, STIG, password rules (singleton). |
 | `truenas_service`          | Service enable/start/stop.                    |
 | `truenas_alert_service`    | Alert notification channel.                   |
@@ -329,9 +335,14 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_network_config`     | Read global network config.                       |
 | `truenas_network_interface`  | Read an interface by name.                        |
 | `truenas_systemdataset`      | Read the system dataset pool.                     |
+| `truenas_snapshot_task`      | Read a periodic snapshot task by ID.              |
 | `truenas_user`               | Read a user by username/ID.                       |
 | `truenas_group`              | Read a group by name/ID.                          |
 | `truenas_privilege`          | Read a privilege by name/ID.                      |
+| `truenas_api_key`            | Read an API key by ID.                            |
+| `truenas_certificate`        | Read a certificate by name.                       |
+| `truenas_keychain_credential`| Read a keychain credential by ID.                 |
+| `truenas_cloudsync_credential`| Read a cloud sync credential by ID or name.       |
 | `truenas_kerberos_realm`     | Read a Kerberos realm.                            |
 | `truenas_directoryservices`  | Read directory services config.                   |
 | `truenas_app`                | Read a SCALE App by name.                         |
@@ -339,10 +350,17 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_catalog`            | Read a SCALE Apps catalog.                        |
 | `truenas_vm`                 | Read a VM by name/ID.                             |
 | `truenas_vms`                | List all VMs.                                     |
+| `truenas_container_images`   | List images a container can be built from (27.0). |
+| `truenas_lxc_config`         | Read the system-wide container settings (27.0).   |
 | `truenas_share_nfs`          | Read an NFS share by path/ID.                     |
 | `truenas_share_smb`          | Read an SMB share by name/ID.                     |
+| `truenas_iscsi_portal`       | Read an iSCSI portal by ID.                       |
+| `truenas_iscsi_initiator`    | Read an iSCSI initiator group by ID.              |
+| `truenas_iscsi_target`       | Read an iSCSI target by ID.                       |
+| `truenas_iscsi_extent`       | Read an iSCSI extent by ID.                       |
 | `truenas_cronjob`            | Read a cron job by ID.                            |
 | `truenas_service`            | Read a service by name.                           |
+| `truenas_alert_service`      | Read an alert service by ID.                      |
 
 Every data source has generated docs under `docs/data-sources/` and an
 example under `examples/data-sources/<name>/data-source.tf`.
