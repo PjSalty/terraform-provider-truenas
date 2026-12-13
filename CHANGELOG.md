@@ -66,6 +66,12 @@ The plan shows each of these as a change. Before, the apply failed with
 
 ### Fixed
 
+- A create, update or delete no longer fails with "websocket connection lost"
+  after a quiet minute. TrueNAS 25.10 closes a connection that is idle for 60
+  seconds, for example while Terraform waits for another provider. The provider
+  now connects again before it sends the next request. A request that was cut
+  off after it was sent is still not repeated, because TrueNAS may have run it.
+  When TrueNAS cannot be reached again, the error names the reason.
 - Clearing a list now clears it on TrueNAS. An empty list was left out of the
   request, so the old entries stayed. This affected:
   - `truenas_iscsi_initiator`: `initiators`.

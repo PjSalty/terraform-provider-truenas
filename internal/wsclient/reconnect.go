@@ -3,52 +3,38 @@ package wsclient
 import (
 	"context"
 	"errors"
-	"sync"
+	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
-
-// reconnectMu serializes reconnect attempts so two goroutines that both
-// observe ErrConnectionLost do not redial the server in parallel. The
-// first holder runs the dial+auth handshake; subsequent holders see
-// the conn already healthy on entry and return.
-var reconnectMu sync.Mutex // package-level, Client field would be one mutex per Client instance, fine
 
 // reconnectIfNeeded checks whether c.conn is alive and, if not,
 // performs a single redial+auth sequence. Returns nil when the conn
 // is healthy on return (either it was, or this call brought it back),
 // and a wrapped error if the redial failed.
 //
-// Designed for use from Call() retry loops: an idempotent call that
-// hits ErrConnectionLost can wrap reconnectIfNeeded around its retry
-// to bring the conn back before re-issuing the request. Non-idempotent
-// callers MUST NOT use this, replaying a non-idempotent call after
-// reconnect could double-execute the operation server-side.
+// Call runs it before every attempt. It never re-issues a call: whether one
+// that was cut off may run again is for Call to decide.
+//
+// reconnectMu is held for the check as well. dial publishes the new conn
+// before the login on it is done, so a caller that finds a conn without
+// waiting for the mutex could send its request ahead of the login.
 //
 // reconnectIfNeeded blocks for at most c.dialTimeout. If the redial
 // runs into transient failures it backs off using c.RetryPolicy and
 // re-tries within the window; if it cannot reconnect before the
-// deadline, it returns ErrConnectionLost.
+// deadline, it returns ErrConnectionLost with the last reason.
 func (c *Client) reconnectIfNeeded(ctx context.Context) error {
 	if c.isClosing() {
 		return ErrShuttingDown
 	}
 
+	c.reconnectMu.Lock()
+	defer c.reconnectMu.Unlock()
+
 	c.connMu.Lock()
 	healthy := c.conn != nil
-	c.connMu.Unlock()
-	if healthy {
-		return nil
-	}
-
-	reconnectMu.Lock()
-	defer reconnectMu.Unlock()
-
-	// Re-check after acquiring the mutex: another goroutine may have
-	// reconnected while we were parked.
-	c.connMu.Lock()
-	healthy = c.conn != nil
 	c.connMu.Unlock()
 	if healthy {
 		return nil
@@ -77,6 +63,7 @@ func (c *Client) reconnectIfNeeded(ctx context.Context) error {
 				tflog.Info(ctx, "wsclient: reconnected", nil)
 				return nil
 			}
+			c.dropConn()
 			dialErr = authErr
 		}
 
@@ -89,11 +76,23 @@ func (c *Client) reconnectIfNeeded(ctx context.Context) error {
 			return dialErr
 		}
 		if time.Now().After(deadline) {
-			return ErrConnectionLost
+			return fmt.Errorf("%w: %w", ErrConnectionLost, dialErr)
 		}
 
 		if err := sleepCtx(ctx, backoffDelay(c.RetryPolicy, attempt)); err != nil {
 			return err
 		}
+	}
+}
+
+// dropConn gives up the current conn, so that nothing takes a conn without a
+// login for a healthy one.
+func (c *Client) dropConn() {
+	c.connMu.Lock()
+	conn := c.conn
+	c.conn = nil
+	c.connMu.Unlock()
+	if conn != nil {
+		_ = conn.CloseNow()
 	}
 }

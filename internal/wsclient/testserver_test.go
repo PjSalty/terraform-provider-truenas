@@ -95,21 +95,21 @@ func TestTestServer_CloseConnection(t *testing.T) {
 	// Force the server to drop the connection.
 	ts.CloseConnection()
 
-	// Give the receive loop a moment to notice the conn drop and
-	// drain pending callers via failPending. The actual TCP FIN may
-	// take a moment to propagate through nhooyr's read loop.
-	deadline := time.After(2 * time.Second)
-	for {
-		_, err = c.Call(ctx, "x.query", nil, CallOptions{Read: true, Timeout: 200 * time.Millisecond})
-		if err != nil {
-			break
-		}
-		select {
-		case <-deadline:
-			t.Fatal("expected error after CloseConnection within 2s, calls keep succeeding")
-		case <-time.After(100 * time.Millisecond):
+	waitForDrop(t, c)
+}
+
+// waitForDrop waits until c has noticed that the server closed its conn.
+func waitForDrop(t *testing.T, c *Client) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		c.connMu.Lock()
+		gone := c.conn == nil
+		c.connMu.Unlock()
+		if gone {
+			return
 		}
 	}
+	t.Fatal("the client still has a conn 5s after the server closed it")
 }
 
 func TestTestServer_ErrSentinel(t *testing.T) {
