@@ -3,7 +3,6 @@ package resources_test
 import (
 	"fmt"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -94,12 +93,7 @@ func TestAccS3Config_basic(t *testing.T) {
 // configuration.
 func TestAccS3Config_update(t *testing.T) {
 	resourceName := "truenas_s3_config.test"
-	const service = `
-resource "truenas_service" "s3" {
-  service = "s3"
-  enable  = true
-}
-`
+	service := testAccS3Service(true)
 
 	testAccS3Case(t, resource.TestCase{
 		PreCheck: func() { testAccPreCheck(t) },
@@ -136,7 +130,7 @@ resource "truenas_s3_config" "test" {
 				),
 			},
 			{
-				Config:           s3ConfigDefaults + strings.Replace(service, "true", "false", 1),
+				Config:           s3ConfigDefaults + testAccS3Service(false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceName, "listeners.#", "0"),
@@ -146,6 +140,15 @@ resource "truenas_s3_config" "test" {
 			},
 		},
 	})
+}
+
+func testAccS3Service(enable bool) string {
+	return fmt.Sprintf(`
+resource "truenas_service" "s3" {
+  service = "s3"
+  enable  = %t
+}
+`, enable)
 }
 
 // testAccS3User is an account for a key or a bucket: root cannot have either.

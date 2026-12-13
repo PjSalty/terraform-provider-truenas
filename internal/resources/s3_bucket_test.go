@@ -119,20 +119,14 @@ func TestAccS3Bucket_update(t *testing.T) {
 	})
 }
 
-// An existing dataset, served by a running S3 service.
+// An existing dataset, first with the S3 service off and then served by it.
+// The service is left off, as on a fresh server.
 func TestAccS3Bucket_datasetLayout(t *testing.T) {
 	name := fmt.Sprintf("tf-acc-s3b-%d", acctest.ShortSuffix())
-
-	config := func(enable bool) string {
-		return testAccS3User(name) + fmt.Sprintf(`
+	bucket := testAccS3User(name) + fmt.Sprintf(`
 resource "truenas_dataset" "files" {
   pool = %q
   name = %q
-}
-
-resource "truenas_service" "s3" {
-  service = "s3"
-  enable  = %t
 }
 
 resource "truenas_s3_bucket" "test" {
@@ -140,27 +134,31 @@ resource "truenas_s3_bucket" "test" {
   layout  = "DATASET"
   dataset = truenas_dataset.files.id
   owner   = truenas_user.s3.username
-
-  depends_on = [truenas_service.s3]
 }
-`, testAccDatasetPool(), name, enable, name)
-	}
+`, testAccDatasetPool(), name, name)
 
 	testAccS3Case(t, resource.TestCase{
 		PreCheck:     func() { testAccPreCheck(t) },
 		CheckDestroy: testAccCheckS3BucketGone,
 		Steps: []resource.TestStep{
 			{
-				Config:           config(true),
+				Config:           bucket,
 				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("truenas_service.s3", "state", "RUNNING"),
 					resource.TestCheckResourceAttr(s3BucketAddress, "permissions_model", "MULTIPROTOCOL"),
 					resource.TestCheckResourceAttr(s3BucketAddress, "object_ownership", "OBJECT_WRITER"),
 				),
 			},
-			// The service is left off, as on a fresh server.
-			{Config: config(false), ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}},
+			{
+				Config:           bucket + testAccS3Service(true),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				Check:            resource.TestCheckResourceAttr("truenas_service.s3", "state", "RUNNING"),
+			},
+			{
+				Config:           bucket + testAccS3Service(false),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				Check:            resource.TestCheckResourceAttr("truenas_service.s3", "state", "STOPPED"),
+			},
 		},
 	})
 }
