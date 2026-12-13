@@ -27,6 +27,9 @@ method-not-found:
 | `truenas_lxc_config` (resource and data source) | system-wide container configuration |
 | `truenas_container_images` (data source) | images a container can be built from |
 | `truenas_share_webshare` | WebShare shares |
+| `truenas_s3_config` | configuration of the S3 service |
+| `truenas_s3_bucket` | S3 buckets |
+| `truenas_s3_access_key` | access keys for S3 clients |
 
 Individual 27.0 arguments on otherwise-supported resources are called out
 in that resource's own documentation, and are only sent to a server that

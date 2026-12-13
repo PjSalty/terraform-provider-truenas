@@ -116,3 +116,40 @@ func TestSettingsNewIn27(t *testing.T) {
 		}
 	}
 }
+
+// Destroying the mail configuration turns certificate checks back on, on a
+// server that has the setting. An older one refuses the field, so it must not
+// be in the request there.
+func TestMailConfigResource_deleteResetsValidateCertificate(t *testing.T) {
+	ctx := context.Background()
+	for name, tc := range map[string]struct {
+		version string
+		state   tftypes.Value
+		want    interface{}
+	}{
+		"27.0":  {"27.0.0", flag(false), true},
+		"25.10": {"25.10.8", tftypes.NewValue(tftypes.Bool, nil), nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var sent map[string]interface{}
+			c := newWSTestClient(ctx, t, func(_ context.Context, method string, params []interface{}) (interface{}, *wsclient.RPCError) {
+				if method == "system.info" {
+					return map[string]interface{}{"version": tc.version}, nil
+				}
+				sent, _ = params[0].(map[string]interface{})
+				return map[string]interface{}{"id": 1}, nil
+			})
+			r := &MailConfigResource{client: c}
+			sch := schemaOf(t, ctx, r)
+			st := stateFromValues(t, ctx, sch, map[string]tftypes.Value{"id": str("1"), "validate_certificate": tc.state})
+			resp := &resource.DeleteResponse{State: st}
+			r.Delete(ctx, resource.DeleteRequest{State: st}, resp)
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("Delete: %v", resp.Diagnostics)
+			}
+			if sent["validate_certificate"] != tc.want {
+				t.Errorf("sent %v, want %v", sent["validate_certificate"], tc.want)
+			}
+		})
+	}
+}

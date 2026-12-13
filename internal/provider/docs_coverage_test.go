@@ -150,7 +150,7 @@ func resourceTypeNames(t *testing.T) []string {
 	if err != nil {
 		t.Fatalf("glob resources: %v", err)
 	}
-	rx := regexp.MustCompile(`ProviderTypeName \+ "(_[a-z_]+)"`)
+	rx := regexp.MustCompile(`ProviderTypeName \+ "(_[a-z0-9_]+)"`)
 	seen := map[string]struct{}{}
 	for _, m := range matches {
 		if strings.HasSuffix(m, "_test.go") {

@@ -39,6 +39,7 @@ var deleteNotFoundExclusions = map[string]string{
 	"disk":               "hardware: Delete is state-only and sends nothing, so a destroy never changes a drive or wipes it",
 	"iscsi_global":       "singleton: Delete is a no-op, the configuration always exists and resetting it would rename every target IQN",
 	"replication_config": "singleton: Delete is a no-op, the configuration always exists and changing the limit on destroy would release held replication tasks",
+	"s3_config":          "singleton: Delete is a no-op, the configuration always exists and resetting it on destroy would move the service to another address",
 	"resilver_config":    "singleton: Delete is a no-op, the window always exists and removing the resource must not slow a running resilver",
 	"system_advanced":    "singleton: Delete is a no-op, removing the resource must not drop remote syslog or change boot settings",
 	"systemdataset":      "singleton: Delete resets system dataset pool via Update",

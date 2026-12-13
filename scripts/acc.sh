@@ -212,6 +212,12 @@ if [ "${FAIL_COUNT}" -gt 0 ]; then
   grep -E '^--- FAIL: TestAcc' "${LOG}" | sed 's/^/    /'
 fi
 
+# A skipped test proves nothing, so say on GitHub which ones were skipped.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  SKIPPED="$(grep -oE '^--- SKIP: TestAcc[A-Za-z0-9_]+' "${LOG}" | sed 's/.*: //' | paste -sd' ' - || true)"
+  echo "::notice title=Acceptance::${PASS_COUNT} passed, ${FAIL_COUNT} failed, ${SKIP_COUNT} skipped. ${SKIPPED}"
+fi
+
 # On GitHub, repeat each failure as an annotation: those show up on the pull
 # request and are readable without signing in, which the job log is not.
 if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${FAIL_COUNT}" -gt 0 ]; then

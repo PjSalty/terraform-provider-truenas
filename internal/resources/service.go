@@ -61,7 +61,7 @@ func (r *ServiceResource) Schema(ctx context.Context, _ resource.SchemaRequest, 
 				},
 			},
 			"service": schema.StringAttribute{
-				Description: "The service name (e.g., nfs, cifs, ssh, iscsitarget, snmp, ftp, ups).",
+				Description: "The service name (e.g., nfs, cifs, ssh, iscsitarget, snmp, ftp, ups, s3).",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -70,7 +70,7 @@ func (r *ServiceResource) Schema(ctx context.Context, _ resource.SchemaRequest, 
 					// nvmet and webshare are real services on 27.0: service.query returns them
 					// with ids 27 and 28 on a live box, and the provider rejected both.
 					//
-					// Nothing is removed here even though a 27.0 box no longer lists afp, s3,
+					// Nothing is removed here even though a 27.0 box no longer lists afp,
 					// webdav and others. Upstream types this field as a plain str with no
 					// Literal, so this set is a convenience list rather than a contract, and
 					// dropping names that still exist on 25.10 would break those users.

@@ -225,6 +225,9 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_iscsi_target`      | iSCSI target.                            |
 | `truenas_iscsi_targetextent`| Target→extent association (LUN binding).|
 | `truenas_iscsi_auth`        | iSCSI CHAP auth network.                 |
+| `truenas_s3_config`         | S3 service settings (27.0, singleton).   |
+| `truenas_s3_bucket`         | S3 bucket (27.0).                        |
+| `truenas_s3_access_key`     | S3 access key (27.0).                    |
 
 ### Networking
 

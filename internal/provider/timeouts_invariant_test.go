@@ -93,6 +93,7 @@ func TestResourcesConsumeTimeoutsBlock(t *testing.T) {
 		"lxc_config.go::Delete":         "no-op, singleton config is not removable",
 		"iscsi_global.go::Delete":       "no-op, singleton config is not removable",
 		"replication_config.go::Delete": "no-op, singleton config is not removable",
+		"s3_config.go::Delete":          "no-op, singleton config is not removable",
 		"resilver_config.go::Delete":    "no-op, singleton config is not removable",
 		"system_advanced.go::Delete":    "no-op, singleton config is not removable",
 		"nvmet_global.go::Delete":       "state-only removal, makes no API call",
@@ -172,7 +173,7 @@ func TestDocumentedTimeoutDefaultsMatchCode(t *testing.T) {
 		"Delete": {"deleting", minutes(planhelpers.DefaultDeleteTimeout)},
 	}
 	optsRE := regexp.MustCompile(`timeouts\.Opts\{([^}]*)\}`)
-	typeRE := regexp.MustCompile(`ProviderTypeName \+ "(_[a-z_]+)"`)
+	typeRE := regexp.MustCompile(`ProviderTypeName \+ "(_[a-z0-9_]+)"`)
 
 	files, err := filepath.Glob("../resources/*.go")
 	if err != nil {
