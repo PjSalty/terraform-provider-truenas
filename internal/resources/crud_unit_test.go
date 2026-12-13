@@ -672,7 +672,7 @@ func TestUserResource_ReadDelete(t *testing.T) {
 	c := newWSEntityServerClient(ctx, t, "user", map[string]interface{}{
 		"id": 1, "uid": 1000, "username": "alice", "full_name": "Alice",
 		"email": nil, "home": "/home/alice", "shell": "/bin/bash",
-		"locked": false, "smb": true, "group": map[string]interface{}{"id": 100, "bsdgrp_gid": 100},
+		"locked": false, "smb": false, "group": map[string]interface{}{"id": 100, "bsdgrp_gid": 100},
 		"groups": []int{}, "sudo_commands": []string{}, "sshpubkey": nil,
 	})
 	r := &UserResource{client: c}

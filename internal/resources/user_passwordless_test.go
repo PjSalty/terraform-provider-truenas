@@ -434,6 +434,8 @@ func userVersionRecorder(ctx context.Context, t *testing.T, version string, enti
 			return entity, nil
 		case "user.query":
 			return []interface{}{entity}, nil
+		case "group.query":
+			return []interface{}{}, nil
 		}
 		return nil, &wsclient.RPCError{Code: wsclient.CodeMethodNotFound, Message: method}
 	})

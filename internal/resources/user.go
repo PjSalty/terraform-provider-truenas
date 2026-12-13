@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -194,7 +195,8 @@ func (r *UserResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 				Default:     booldefault.StaticBool(true),
 			},
 			"groups": schema.SetAttribute{
-				Description: "Auxiliary group IDs. This is an unordered set; the order of IDs is not significant.",
+				Description: "Auxiliary group IDs. This is an unordered set; the order of IDs is not significant. " +
+					"The groups that TrueNAS itself adds for smb and webshare can be left out.",
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.Int64Type,
@@ -335,16 +337,16 @@ func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, r
 		createReq.SSHPubKey = plan.SSHPubKey.ValueString()
 	}
 
-	if !plan.Groups.IsNull() {
-		var groups []int64
-		resp.Diagnostics.Append(plan.Groups.ElementsAs(ctx, &groups, false)...)
-		intGroups := make([]int, len(groups))
-		for i, g := range groups {
-			intGroups[i] = int(g)
-		}
-		sort.Ints(intGroups)
-		createReq.Groups = intGroups
+	// Looked up before the create, so that a failed lookup leaves no account
+	// behind that Terraform does not know.
+	automatic, err := r.automaticGroups(ctx, plan.SMB, plan.Webshare)
+	if err != nil {
+		resp.Diagnostics.AddError("Error Creating User",
+			fmt.Sprintf("Could not create user %q: %s", plan.Username.ValueString(), err))
+		return
 	}
+	groups := groupIDs(plan.Groups)
+	createReq.Groups = withoutGroups(groups, automatic, nil)
 
 	if !plan.SudoCommands.IsNull() {
 		var cmds []string
@@ -366,6 +368,7 @@ func (r *UserResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
+	user.Groups = withoutGroups(user.Groups, automatic, groups)
 	r.mapResponseToModel(ctx, user, &plan)
 
 	diags = resp.State.Set(ctx, plan)
@@ -405,6 +408,14 @@ func (r *UserResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
+	automatic, err := r.automaticGroups(ctx,
+		types.BoolValue(user.SMB), types.BoolPointerValue(user.Webshare))
+	if err != nil {
+		resp.Diagnostics.AddError("Error Reading User",
+			fmt.Sprintf("Could not read user %d: %s", id, err))
+		return
+	}
+	user.Groups = withoutGroups(user.Groups, automatic, groupIDs(state.Groups))
 	r.mapResponseToModel(ctx, user, &state)
 
 	diags = resp.State.Set(ctx, state)
@@ -464,9 +475,8 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	case !plan.Password.IsNull() && !plan.Password.IsUnknown():
 		updateReq.SetPassword(plan.Password.ValueString())
 	}
-	if !plan.Email.IsNull() && plan.Email.ValueString() != "" {
-		updateReq.Email = plan.Email.ValueString()
-	}
+	updateReq.Email = nullIfEmpty(plan.Email)
+	updateReq.SSHPubKey = nullIfEmpty(plan.SSHPubKey)
 	if !plan.Group.IsNull() && !plan.Group.IsUnknown() {
 		updateReq.Group = int(plan.Group.ValueInt64())
 	}
@@ -476,19 +486,29 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if !plan.Shell.IsNull() {
 		updateReq.Shell = plan.Shell.ValueString()
 	}
-	if !plan.SSHPubKey.IsNull() && plan.SSHPubKey.ValueString() != "" {
-		updateReq.SSHPubKey = plan.SSHPubKey.ValueString()
-	}
 
-	if !plan.Groups.IsNull() {
-		var groups []int64
-		resp.Diagnostics.Append(plan.Groups.ElementsAs(ctx, &groups, false)...)
-		intGroups := make([]int, len(groups))
-		for i, g := range groups {
-			intGroups[i] = int(g)
+	automatic, err := r.automaticGroups(ctx, plan.SMB, plan.Webshare)
+	if err != nil {
+		resp.Diagnostics.AddError("Error Updating User",
+			fmt.Sprintf("Could not update user %d: %s", id, err))
+		return
+	}
+	groups := groupIDs(plan.Groups)
+	updateReq.Groups = slices.Clone(groups)
+	if smb {
+		// TrueNAS puts an account in builtin_users only when it creates it, so
+		// a list without that group would take the account out.
+		current, err := r.client.GetUser(ctx, id)
+		if err != nil {
+			resp.Diagnostics.AddError("Error Updating User",
+				fmt.Sprintf("Could not read the groups of user %d: %s", id, err))
+			return
 		}
-		sort.Ints(intGroups)
-		updateReq.Groups = intGroups
+		for _, g := range current.Groups {
+			if slices.Contains(automatic, g) && !slices.Contains(groups, g) {
+				updateReq.Groups = append(updateReq.Groups, g)
+			}
+		}
 	}
 
 	if !plan.SudoCommands.IsNull() {
@@ -507,6 +527,7 @@ func (r *UserResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
+	user.Groups = withoutGroups(user.Groups, automatic, groups)
 	r.mapResponseToModel(ctx, user, &plan)
 
 	diags = resp.State.Set(ctx, plan)
@@ -642,6 +663,52 @@ func (r *UserResource) ImportState(ctx context.Context, req resource.ImportState
 	// operator to invent a password for it. Leaving it null lets the
 	// follow-up Read fill password_disabled from the wire instead.
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// automaticGroups returns the IDs of the groups that TrueNAS itself adds to an
+// account with these settings. A plan does not have them, and Terraform fails
+// an apply whose result differs from the plan, so they stay out of state
+// unless the configuration names them.
+func (r *UserResource) automaticGroups(ctx context.Context, smb, webshare types.Bool) ([]int, error) {
+	var names []string
+	if smb.ValueBool() {
+		names = append(names, "builtin_users")
+	}
+	if webshare.ValueBool() {
+		names = append(names, "truenas_webshare")
+	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+	groups, err := r.client.ListLocalGroups(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int, 0, len(groups))
+	for _, g := range groups {
+		ids = append(ids, g.ID)
+	}
+	return ids, nil
+}
+
+// groupIDs returns the IDs in a set in ascending order, and an empty list for
+// a set without any.
+func groupIDs(set types.Set) []int {
+	ids := make([]int, 0, len(set.Elements()))
+	for _, v := range set.Elements() {
+		if id, ok := v.(types.Int64); ok {
+			ids = append(ids, int(id.ValueInt64()))
+		}
+	}
+	sort.Ints(ids)
+	return ids
+}
+
+// withoutGroups returns ids without the ones in drop, keeping those in keep.
+func withoutGroups(ids, drop, keep []int) []int {
+	return slices.DeleteFunc(slices.Clone(ids), func(id int) bool {
+		return slices.Contains(drop, id) && !slices.Contains(keep, id)
+	})
 }
 
 func (r *UserResource) mapResponseToModel(_ context.Context, user *truenas.User, model *UserResourceModel) {

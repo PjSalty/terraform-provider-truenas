@@ -60,11 +60,20 @@ The plan shows each of these as a change. Before, the apply failed with
   - `truenas_iscsi_initiator`: `initiators`.
   - `truenas_iscsi_target`: `groups`, both emptied and removed.
   - `truenas_network_interface`: `aliases`.
+  - `truenas_user`: `groups`.
   - `truenas_nfs_config`: `bindip`, and `truenas_network_config`: `hosts`, also
     when the resource is destroyed.
 - `truenas_ups_config`: destroying a configuration without a driver and port,
   such as one in `SLAVE` mode, no longer fails with "This field is required".
   The mode and remote host stay as they are and the destroy shows a warning.
+- `truenas_user`: `smb = true` and `webshare = true` no longer fail with
+  "Provider produced inconsistent result after apply". TrueNAS puts such an
+  account in `builtin_users` or `truenas_webshare` by itself, and the provider
+  reported that group as one nobody had planned. These two groups now stay out
+  of state unless `groups` names them, and an update keeps them.
+- `truenas_user`: removing `email` or `sshpubkey` now clears it on TrueNAS. The
+  empty value was left out of the request, so the old one stayed and the apply
+  failed with the same error.
 - `truenas_dataset` data source: `comments` was always empty on TrueNAS 25.10
   and newer.
 - `truenas_share_nfs`: removing or emptying `hosts`, `networks` or `security`

@@ -64,7 +64,9 @@ type UserCreateRequest struct {
 // UserUpdateRequest represents the request to update a user.
 type UserUpdateRequest struct {
 	FullName string `json:"full_name,omitempty"`
-	Email    string `json:"email,omitempty"`
+	// Null clears the address and the key. TrueNAS refuses an empty email.
+	Email     Nullable[string] `json:"email,omitzero"`
+	SSHPubKey Nullable[string] `json:"sshpubkey,omitzero"`
 	// Password needs THREE wire states on update, which *string cannot
 	// express:
 	//
@@ -82,12 +84,11 @@ type UserUpdateRequest struct {
 	PasswordDisabled *bool           `json:"password_disabled,omitempty"`
 	Webshare         *bool           `json:"webshare,omitempty"`
 	Group            int             `json:"group,omitempty"`
-	Groups           []int           `json:"groups,omitempty"`
+	Groups           []int           `json:"groups,omitzero"` // [] leaves every group
 	Home             string          `json:"home,omitempty"`
 	Shell            string          `json:"shell,omitempty"`
 	Locked           *bool           `json:"locked,omitempty"`
 	SMB              *bool           `json:"smb,omitempty"`
-	SSHPubKey        string          `json:"sshpubkey,omitempty"`
 	// Pointer slices so an explicit [] reaches the server: omitempty would
 	// drop an empty list exactly like an unset one, and the grant would
 	// survive an apply that claimed to remove it.
