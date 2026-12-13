@@ -13,6 +13,13 @@ Managed attributes map directly to the TrueNAS SCALE API. Changes are applied
 via the JSON-RPC endpoint on the target system; mutations that cannot be
 represented in-place force a resource replacement as noted below.
 
+~> **The first saved interface turns off all others.** A new TrueNAS runs DHCP
+on every interface. As soon as one is saved, TrueNAS configures only saved
+interfaces, and the others lose their address. If no interface of your system
+was ever saved, manage the one that leads to the TrueNAS API first, and make the
+others wait for it with `depends_on`. With `rollback` on, TrueNAS undoes a
+change that cuts the provider off after 60 seconds.
+
 ## PHYSICAL interfaces
 
 Hardware NICs are discovered by the host and cannot be created or deleted
@@ -28,6 +35,9 @@ differently from the virtual types:
   interface keeps its configuration because the hardware cannot be deleted.
 * **Import** is supported by interface name, for example
   `terraform import truenas_network_interface.example eno1`.
+
+Do not manage a port of a link aggregation as a resource of its own. TrueNAS
+refuses a port that has saved settings.
 
 ## Example Usage
 
@@ -51,12 +61,48 @@ resource "truenas_network_interface" "example" {
 }
 ```
 
+### VLAN
+
+```terraform
+resource "truenas_network_interface" "storage" {
+  type                  = "VLAN"
+  name                  = "vlan20"
+  vlan_parent_interface = "eno1"
+  vlan_tag              = 20
+
+  aliases = [{ address = "10.0.20.20", netmask = 24 }]
+}
+```
+
+### Link aggregation
+
+```terraform
+resource "truenas_network_interface" "bond" {
+  type         = "LINK_AGGREGATION"
+  name         = "bond0"
+  lag_protocol = "LACP"
+  lag_ports    = ["eno2", "eno3"]
+
+  aliases = [{ address = "10.0.0.21", netmask = 24 }]
+}
+```
+
+### Bridge
+
+```terraform
+resource "truenas_network_interface" "bridge" {
+  type           = "BRIDGE"
+  name           = "br0"
+  bridge_members = ["eno4"]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
 
 * `type` - (Required) The interface type: PHYSICAL, BRIDGE, LINK_AGGREGATION, or VLAN. PHYSICAL adopts an existing hardware NIC (identified by name) instead of creating one. Valid values: `PHYSICAL`, `BRIDGE`, `LINK_AGGREGATION`, `VLAN`. Changing this attribute forces a new resource to be created.
-* `name` - (Optional) The interface name. Required for type=PHYSICAL (names the existing NIC to adopt). If not provided for virtual types, TrueNAS auto-generates one based on type (e.g. br0, bond1, vlan0). Changing this attribute forces a new resource to be created.
+* `name` - (Optional) The interface name. Required for type=PHYSICAL (names the existing NIC to adopt). TrueNAS accepts only `br`, `bond` or `vlan` and a number for the virtual types, and picks the next free one if not provided. Changing this attribute forces a new resource to be created.
 * `description` - (Optional) Human-readable description of the interface.
 * `ipv4_dhcp` - (Optional) Enable IPv4 DHCP for automatic IP address assignment.
 * `ipv6_auto` - (Optional) Enable IPv6 autoconfiguration.

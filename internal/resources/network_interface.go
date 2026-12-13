@@ -548,13 +548,14 @@ func (r *NetworkInterfaceResource) ImportState(ctx context.Context, req resource
 	// the `id` attribute and a properly-typed null `timeouts` block. Read
 	// is called afterward by the framework to populate the rest of state.
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	// TrueNAS does not store this one. Without the default, the first apply
+	// after an import would change nothing and still commit the interface.
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("rollback"), true)...)
 }
 
 // buildInterfaceUpdateRequest maps plan attributes onto the interface.update
-// payload. For type=PHYSICAL only fields that apply to a hardware NIC are set
-// (description, dhcp, ipv6 auto, mtu, aliases); the virtual-only fields (lag,
-// vlan, bridge) stay nil so omitempty drops them from the request, TrueNAS
-// rejects them on a physical interface.
+// payload. Fields of another type are left out. The plan has them as empty
+// values from the state, and TrueNAS refuses an empty lag_protocol on any type.
 func buildInterfaceUpdateRequest(ctx context.Context, plan *NetworkInterfaceResourceModel, diags *diag.Diagnostics) *truenas.NetworkInterfaceUpdateRequest {
 	updateReq := &truenas.NetworkInterfaceUpdateRequest{}
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
@@ -576,36 +577,32 @@ func buildInterfaceUpdateRequest(ctx context.Context, plan *NetworkInterfaceReso
 	if aliases, ok := aliasesFromList(ctx, plan.Aliases, diags); ok {
 		updateReq.Aliases = aliases
 	}
-	if plan.Type.ValueString() == "PHYSICAL" {
-		return updateReq
-	}
-	if !plan.BridgeMembers.IsNull() && !plan.BridgeMembers.IsUnknown() {
-		var members []string
-		d := plan.BridgeMembers.ElementsAs(ctx, &members, false)
-		diags.Append(d...)
-		updateReq.BridgeMembers = members
-	}
-	if !plan.LagProtocol.IsNull() && !plan.LagProtocol.IsUnknown() {
-		v := plan.LagProtocol.ValueString()
-		updateReq.LagProtocol = &v
-	}
-	if !plan.LagPorts.IsNull() && !plan.LagPorts.IsUnknown() {
-		var ports []string
-		d := plan.LagPorts.ElementsAs(ctx, &ports, false)
-		diags.Append(d...)
-		updateReq.LagPorts = ports
-	}
-	if !plan.VlanParentInterface.IsNull() && !plan.VlanParentInterface.IsUnknown() {
-		v := plan.VlanParentInterface.ValueString()
-		updateReq.VlanParentInterface = &v
-	}
-	if !plan.VlanTag.IsNull() && !plan.VlanTag.IsUnknown() {
-		v := int(plan.VlanTag.ValueInt64())
-		updateReq.VlanTag = &v
-	}
-	if !plan.VlanPCP.IsNull() && !plan.VlanPCP.IsUnknown() {
-		v := int(plan.VlanPCP.ValueInt64())
-		updateReq.VlanPCP = &v
+	switch plan.Type.ValueString() {
+	case "BRIDGE":
+		if !plan.BridgeMembers.IsNull() && !plan.BridgeMembers.IsUnknown() {
+			diags.Append(plan.BridgeMembers.ElementsAs(ctx, &updateReq.BridgeMembers, false)...)
+		}
+	case "LINK_AGGREGATION":
+		if !plan.LagProtocol.IsNull() && !plan.LagProtocol.IsUnknown() {
+			v := plan.LagProtocol.ValueString()
+			updateReq.LagProtocol = &v
+		}
+		if !plan.LagPorts.IsNull() && !plan.LagPorts.IsUnknown() {
+			diags.Append(plan.LagPorts.ElementsAs(ctx, &updateReq.LagPorts, false)...)
+		}
+	case "VLAN":
+		if !plan.VlanParentInterface.IsNull() && !plan.VlanParentInterface.IsUnknown() {
+			v := plan.VlanParentInterface.ValueString()
+			updateReq.VlanParentInterface = &v
+		}
+		if !plan.VlanTag.IsNull() && !plan.VlanTag.IsUnknown() {
+			v := int(plan.VlanTag.ValueInt64())
+			updateReq.VlanTag = &v
+		}
+		if !plan.VlanPCP.IsNull() && !plan.VlanPCP.IsUnknown() {
+			v := int(plan.VlanPCP.ValueInt64())
+			updateReq.VlanPCP = &v
+		}
 	}
 	return updateReq
 }

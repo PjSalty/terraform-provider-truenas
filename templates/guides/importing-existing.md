@@ -163,6 +163,16 @@ Review the diff. Any attributes shown as changing need to be added to your confi
 - `schedule_*` fields, cron schedule fields
 - `lifetime_value`, `lifetime_unit`, retention settings
 
+TrueNAS does not report every argument a resource was created with: passwords
+and keys, the topology of a pool, the image of a container. After an import the
+plan shows these as added. The apply saves them, and sends the ones TrueNAS can
+change later, such as the password of a user.
+
+~> Before you apply, look for **must be replaced** in the plan. It means
+Terraform will destroy what you just imported and create it again. The
+configuration then differs from TrueNAS in something that cannot be changed in
+place, and the plan marks it with `# forces replacement`.
+
 ### Step 5: Iterate Until Clean Plan
 
 Continue updating your configuration until `terraform plan` shows **No changes**.

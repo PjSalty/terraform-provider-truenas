@@ -54,7 +54,7 @@ type NetworkInterfaceUpdateRequest struct {
 	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
 	Aliases             []NetworkInterfaceAlias `json:"aliases,omitzero"`
 	MTU                 *int                    `json:"mtu,omitempty"`
-	BridgeMembers       []string                `json:"bridge_members,omitempty"`
+	BridgeMembers       []string                `json:"bridge_members,omitzero"`
 	LagProtocol         *string                 `json:"lag_protocol,omitempty"`
 	LagPorts            []string                `json:"lag_ports,omitempty"`
 	VlanParentInterface *string                 `json:"vlan_parent_interface,omitempty"`

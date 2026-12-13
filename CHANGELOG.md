@@ -98,6 +98,17 @@ The plan shows each of these as a change. Before, the apply failed with
   TrueNAS, and another `pool` replaces the task. Each of these failed before.
 - `truenas_pool`: `encryption_options_json` can hold a passphrase or key, and
   was shown in plans. Terraform now hides it. The state file still has it.
+- `truenas_network_interface`: changing a bridge or VLAN never worked. The
+  request also had the empty settings of the other types, and TrueNAS refused
+  it. It now has only those of its own type, and an emptied `bridge_members`
+  reaches TrueNAS.
+- `truenas_network_interface`: a change that TrueNAS refuses to commit is undone.
+  It stayed staged before, so the next attempt failed with "Interface name is
+  already in use", or the next change of any other interface applied it too.
+  Several interfaces in one configuration now change one after the other,
+  because TrueNAS has one set of staged changes for all of them.
+- `truenas_network_interface`: the first plan after an import no longer wants to
+  set `rollback`.
 - A create, update or delete no longer fails with "websocket connection lost"
   after a quiet minute. TrueNAS 25.10 closes a connection that is idle for 60
   seconds, for example while Terraform waits for another provider. The provider

@@ -66,6 +66,11 @@ export TRUENAS_TEST_POOL="tank"
 # Example: "spare1,spare2"
 # export TRUENAS_TEST_POOL_DISKS=""
 
+# Name or MAC address of a spare network interface that does not lead to the
+# API. The tests CHANGE its settings and remove them. Unset, they are skipped.
+# Example: "52:54:00:00:00:02"
+# export TRUENAS_TEST_IFACE=""
+
 # ---------------------------------------------------------------------
 # Optional: gated-by-default tests
 # ---------------------------------------------------------------------
