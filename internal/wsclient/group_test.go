@@ -2,6 +2,7 @@ package wsclient
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -96,6 +97,35 @@ func TestGetGroup_decodeError(t *testing.T) {
 	_, err := c.GetGroup(ctx, 5)
 	if err == nil || !strings.Contains(err.Error(), "parsing") {
 		t.Errorf("expected parse err, got %v", err)
+	}
+}
+
+func TestListLocalGroups(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var answer interface{}
+	ts := NewTestServer(t, func(ctx context.Context, method string, params []interface{}) (interface{}, *RPCError) {
+		sent, _ := json.Marshal(params)
+		if want := `[[["group","in",["builtin_users"]],["local","=",true]]]`; method != "group.query" || string(sent) != want {
+			t.Errorf("%s was called with %s, want group.query with %s", method, sent, want)
+		}
+		if answer == nil {
+			return nil, &RPCError{Code: CodeInternalError, Message: "boom"}
+		}
+		return answer, nil
+	})
+	c, _ := ts.NewClient(ctx)
+	if _, err := c.ListLocalGroups(ctx, []string{"builtin_users"}); err == nil || !strings.Contains(err.Error(), "builtin_users") {
+		t.Errorf("a failed call should name the groups, got %v", err)
+	}
+	answer = "not a list"
+	if _, err := c.ListLocalGroups(ctx, []string{"builtin_users"}); err == nil || !strings.Contains(err.Error(), "parsing") {
+		t.Errorf("expected a parse error, got %v", err)
+	}
+	answer = []interface{}{map[string]interface{}{"id": 41, "name": "builtin_users"}}
+	groups, err := c.ListLocalGroups(ctx, []string{"builtin_users"})
+	if err != nil || len(groups) != 1 || groups[0].ID != 41 {
+		t.Errorf("got %+v, %v", groups, err)
 	}
 }
 

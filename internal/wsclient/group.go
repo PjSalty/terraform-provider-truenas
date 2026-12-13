@@ -50,6 +50,27 @@ func (c *Client) GetGroup(ctx context.Context, id int) (*types.Group, error) {
 	return &group, nil
 }
 
+// ListLocalGroups retrieves the local groups with the given names. A name that
+// no group has is left out of the result.
+func (c *Client) ListLocalGroups(ctx context.Context, names []string) ([]types.Group, error) {
+	tflog.Trace(ctx, "ListLocalGroups (ws) start")
+
+	filters := [][]interface{}{{"group", "in", names}, {"local", "=", true}}
+	result, err := c.Call(ctx, "group.query",
+		[]interface{}{filters}, CallOptions{Read: true, Idempotent: true})
+	if err != nil {
+		return nil, fmt.Errorf("finding the groups %v: %w", names, err)
+	}
+
+	var groups []types.Group
+	if err := json.Unmarshal(result, &groups); err != nil {
+		return nil, fmt.Errorf("parsing groups list: %w", err)
+	}
+
+	tflog.Trace(ctx, "ListLocalGroups (ws) success")
+	return groups, nil
+}
+
 // GetGroupByName finds a group by name.
 func (c *Client) GetGroupByName(ctx context.Context, name string) (*types.Group, error) {
 	tflog.Trace(ctx, "GetGroupByName (ws) start")
