@@ -55,9 +55,10 @@ The following arguments are supported:
   data vdevs that differ in type or width from the rest of the pool.
   **Requires TrueNAS 27.0 or newer**; only sent when set, so leaving it unset
   is safe on any version. Only used when the pool is created.
-* `encryption_options_json` - (Optional) Encryption options as a raw JSON object:
-  `generate_key`, `passphrase`, `key`, `pbkdf2iters`. Changing a saved value
-  forces a new pool.
+* `encryption_options_json` - (Optional, Sensitive) Encryption options as a raw
+  JSON object: `generate_key`, `passphrase`, `key`, `pbkdf2iters`. Changing a
+  saved value forces a new pool. Terraform hides it in its output, and the state
+  file still has it in plain text.
 
   Two of these changed in TrueNAS 27.0 and the provider validates them against
   the connected server before creating the pool, so a bad key is a plan-time
