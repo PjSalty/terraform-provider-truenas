@@ -3,7 +3,7 @@
 Acceptance test runner for the TrueNAS provider. It runs against a test
 TrueNAS of your own, or against a throwaway VM it can build for you (see
 [A throwaway test box](#a-throwaway-test-box)). GitHub's runners use the same
-scripts on every pull request.
+scripts on pull requests that touch the code.
 
 ## One-time setup
 

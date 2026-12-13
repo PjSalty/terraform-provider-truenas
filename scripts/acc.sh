@@ -212,6 +212,17 @@ if [ "${FAIL_COUNT}" -gt 0 ]; then
   grep -E '^--- FAIL: TestAcc' "${LOG}" | sed 's/^/    /'
 fi
 
+# On GitHub, repeat each failure as an annotation: those show up on the pull
+# request and are readable without signing in, which the job log is not.
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ "${FAIL_COUNT}" -gt 0 ]; then
+  go tool test2json < "${LOG}" | jq -rs '
+    [.[] | select(.Test) | .Test |= split("/")[0]] | group_by(.Test)[]
+    | select((.[0].Test | test("^TestAcc\\w*$")) and any(.[]; .Action == "fail"))
+    | "::error title=\(.[0].Test)::" + (
+        [.[].Output // empty | select(startswith("=== ") | not)] | join("")
+        | .[-3000:] | gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A"))'
+fi
+
 if [ "${ACC_STATUS}" -ne 0 ]; then
   acc_die "acceptance suite failed (full log: ${LOG})"
 fi
