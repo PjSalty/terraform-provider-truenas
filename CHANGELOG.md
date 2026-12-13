@@ -35,6 +35,13 @@ The plan shows each of these as a change. Before, the apply failed with
     serving the bucket and keeps its dataset and objects.
   - `truenas_s3_access_key`: an access key for an account. TrueNAS returns the
     secret only when the key is created, so it is kept in the Terraform state.
+- `truenas_ntp_server`: a time server that TrueNAS sets its clock from. With
+  TrueNAS 27.0, `nts` authenticates it with Network Time Security. As soon as
+  one server has `nts`, TrueNAS ignores the servers without it.
+- `truenas_system_security`: the system-wide security settings, a singleton.
+  `require_nts` is new in TrueNAS 27.0 and works without a license; FIPS mode,
+  STIG mode and the password rules need an Enterprise license. A setting that is
+  not configured keeps the value it has.
 - Settings that are new in TrueNAS 27.0. On an older server, setting one is an
   error that names the required version, and leaving it out reads back as null.
   - `truenas_mail_config`: `validate_certificate`, whether to check the

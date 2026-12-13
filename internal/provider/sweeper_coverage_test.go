@@ -48,6 +48,7 @@ var resourceSweeperExclusions = map[string]string{
 	"disk":               "hardware: listing returns the box's real disks, there are no fixtures to sweep and nothing to delete",
 	"iscsi_global":       "singleton: one system-wide iSCSI configuration, no list endpoint and nothing to sweep",
 	"replication_config": "singleton: one system-wide replication configuration, no list endpoint and nothing to sweep",
+	"system_security":    "singleton: one system-wide security configuration, no list endpoint and nothing to sweep",
 	"s3_config":          "singleton: one system-wide S3 configuration, no list endpoint and nothing to sweep",
 	"resilver_config":    "singleton: one system-wide resilver priority window, no list endpoint and nothing to sweep",
 	"system_advanced":    "singleton: one System > Advanced row, no list endpoint and nothing to sweep",

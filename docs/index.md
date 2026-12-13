@@ -35,7 +35,8 @@ Individual 27.0 arguments on otherwise-supported resources are called out
 in that resource's own documentation, and are only sent to a server that
 has them: `truenas_smb_config.search_protocols`, `truenas_user.webshare`,
 `truenas_pool.force_topology`, `truenas_mail_config.validate_certificate`,
-`truenas_nvmet_host.description`, `truenas_system_advanced.nvidia`,
+`truenas_ntp_server.nts`, `truenas_nvmet_host.description`,
+`truenas_system_advanced.nvidia`, `truenas_system_security.require_nts`,
 `truenas_vm.video_model`, and the `ISCSI_DISK` device type on
 `truenas_vm_device`.
 

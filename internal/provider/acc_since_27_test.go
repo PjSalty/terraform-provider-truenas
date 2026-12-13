@@ -12,8 +12,9 @@ import (
 
 // testAccNewIn27 applies a configuration that sets an argument TrueNAS 27.0
 // added. On 27.0 and newer it has to settle with the given value, on an older
-// server the provider has to refuse it and say why.
-func testAccNewIn27(t *testing.T, address, argument, value, config string) {
+// server the provider has to refuse it and say why. The steps in more run
+// after that on 27.0 and newer.
+func testAccNewIn27(t *testing.T, address, argument, value, config string, more ...resource.TestStep) {
 	t.Helper()
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip(skipMsg)
@@ -30,24 +31,24 @@ func testAccNewIn27(t *testing.T, address, argument, value, config string) {
 		t.Fatal(err)
 	}
 
-	step := resource.TestStep{
+	steps := append([]resource.TestStep{{
 		Config: config,
 		ConfigPlanChecks: resource.ConfigPlanChecks{
 			PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 		},
 		Check: resource.TestCheckResourceAttr(address, argument, value),
-	}
+	}}, more...)
 	if !version.AtLeast(27, 0) {
-		step = resource.TestStep{
+		steps = []resource.TestStep{{
 			Config: config,
 			// Terraform wraps long messages, so any space can be a line break.
 			ExpectError: regexp.MustCompile(argument + `\s+requires\s+TrueNAS\s+27\.0`),
-		}
+		}}
 	}
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps:                    []resource.TestStep{step},
+		Steps:                    steps,
 	})
 }
 

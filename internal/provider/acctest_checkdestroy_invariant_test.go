@@ -40,6 +40,7 @@ var singletonResourceTestFiles = map[string]string{
 	"replication_config_test.go": "singleton, destroy is a no-op: the replication configuration always exists",
 	"s3_config_test.go":          "singleton, destroy is a no-op: the S3 configuration always exists",
 	"resilver_config_test.go":    "singleton, destroy is a no-op: the resilver priority window always exists",
+	"system_security_test.go":    "singleton, destroy keeps every setting but require_nts: the security configuration always exists",
 	"system_advanced_test.go":    "singleton, destroy is a no-op: the System > Advanced row always exists",
 	"smb_config_test.go":         "singleton, destroy resets the singleton",
 	"snmp_config_test.go":        "singleton, destroy resets the singleton",

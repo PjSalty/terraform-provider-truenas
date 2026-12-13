@@ -40,6 +40,7 @@ func TestPhaseF_ModifyPlanCoverage(t *testing.T) {
 		{"init_script", NewInitScriptResource()},
 		{"iscsi_auth", NewISCSIAuthResource()},
 		{"iscsi_portal", NewISCSIPortalResource()},
+		{"ntp_server", NewNTPServerResource()},
 		{"pool", NewPoolResource()},
 		{"rsync_task", NewRsyncTaskResource()},
 		{"s3_access_key", NewS3AccessKeyResource()},
