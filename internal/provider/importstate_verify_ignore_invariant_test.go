@@ -60,6 +60,7 @@ var allowedIgnoreFields = map[string]string{
 	"iscsi_auth_test.go::secret":              "CHAP secret: write-only; masked on read",
 	"iscsi_auth_test.go::peersecret":          "CHAP peer secret: write-only; masked on read",
 	"acc_api_key_test.go::key":                "API key value: only returned once at create time, never on read",
+	"s3_access_key_test.go::secret":           "S3 secret: only returned once at create time, never on read",
 	"acc_user_test.go::password":              "user password: write-only; never returned on read",
 	"acc_user_test.go::group_create":          "convenience flag: tells provider to create primary group; not stored upstream",
 	"user_test.go::password":                  "user password: write-only; never returned on read",

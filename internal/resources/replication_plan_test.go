@@ -26,30 +26,41 @@ import (
 const replicationType = "truenas_replication"
 
 type replicationPlanner struct {
-	srv tfprotov6.ProviderServer
-	typ tftypes.Object
+	resourcePlanner
 }
 
 func newReplicationPlanner(ctx context.Context, t *testing.T) replicationPlanner {
+	t.Helper()
+	return replicationPlanner{newResourcePlanner(ctx, t, replicationType)}
+}
+
+// resourcePlanner plans one resource type of the provider.
+type resourcePlanner struct {
+	name string
+	srv  tfprotov6.ProviderServer
+	typ  tftypes.Object
+}
+
+func newResourcePlanner(ctx context.Context, t *testing.T, name string) resourcePlanner {
 	t.Helper()
 	srv := providerserver.NewProtocol6(provider.New("test")())()
 	schemaResp, err := srv.GetProviderSchema(ctx, &tfprotov6.GetProviderSchemaRequest{})
 	if err != nil {
 		t.Fatalf("GetProviderSchema: %v", err)
 	}
-	sch, ok := schemaResp.ResourceSchemas[replicationType]
+	sch, ok := schemaResp.ResourceSchemas[name]
 	if !ok {
-		t.Fatalf("provider does not declare %s", replicationType)
+		t.Fatalf("provider does not declare %s", name)
 	}
 	typ, ok := sch.ValueType().(tftypes.Object)
 	if !ok {
 		t.Fatalf("schema type is %T, want an object", sch.ValueType())
 	}
-	return replicationPlanner{srv: srv, typ: typ}
+	return resourcePlanner{name: name, srv: srv, typ: typ}
 }
 
 // object fills every attribute the map leaves out with a null of its type.
-func (p replicationPlanner) object(vals map[string]tftypes.Value) tftypes.Value {
+func (p resourcePlanner) object(vals map[string]tftypes.Value) tftypes.Value {
 	full := make(map[string]tftypes.Value, len(p.typ.AttributeTypes))
 	for name, at := range p.typ.AttributeTypes {
 		full[name] = tftypes.NewValue(at, nil)
@@ -90,7 +101,26 @@ func (p replicationPlanner) tasks(ids ...int64) tftypes.Value {
 // plan runs PlanResourceChange and returns the planned attributes. prior is
 // nil for a create. The proposed state is the configuration laid over the
 // prior state, with the given overrides for the nested lists.
-func (p replicationPlanner) plan(ctx context.Context, t *testing.T, prior, config, proposedOver map[string]tftypes.Value) map[string]tftypes.Value {
+func (p resourcePlanner) plan(ctx context.Context, t *testing.T, prior, config, proposedOver map[string]tftypes.Value) map[string]tftypes.Value {
+	t.Helper()
+	resp := p.respond(ctx, t, prior, config, proposedOver)
+	for _, d := range resp.Diagnostics {
+		t.Fatalf("unexpected diagnostic: [%s] %s: %s", d.Severity, d.Summary, d.Detail)
+	}
+	planned, err := resp.PlannedState.Unmarshal(p.typ)
+	if err != nil {
+		t.Fatalf("unmarshal planned state: %v", err)
+	}
+	var out map[string]tftypes.Value
+	if err := planned.As(&out); err != nil {
+		t.Fatalf("planned.As(object): %v", err)
+	}
+	return out
+}
+
+// respond runs PlanResourceChange and returns the whole answer, for a test
+// that looks at a diagnostic or at what would be replaced.
+func (p resourcePlanner) respond(ctx context.Context, t *testing.T, prior, config, proposedOver map[string]tftypes.Value) *tfprotov6.PlanResourceChangeResponse {
 	t.Helper()
 	priorVal := tftypes.NewValue(p.typ, nil)
 	proposed := map[string]tftypes.Value{}
@@ -109,7 +139,7 @@ func (p replicationPlanner) plan(ctx context.Context, t *testing.T, prior, confi
 		return &out
 	}
 	resp, err := p.srv.PlanResourceChange(ctx, &tfprotov6.PlanResourceChangeRequest{
-		TypeName:         replicationType,
+		TypeName:         p.name,
 		PriorState:       dv(priorVal),
 		ProposedNewState: dv(p.object(proposed)),
 		Config:           dv(p.object(config)),
@@ -117,18 +147,7 @@ func (p replicationPlanner) plan(ctx context.Context, t *testing.T, prior, confi
 	if err != nil {
 		t.Fatalf("PlanResourceChange: %v", err)
 	}
-	for _, d := range resp.Diagnostics {
-		t.Fatalf("unexpected diagnostic: [%s] %s: %s", d.Severity, d.Summary, d.Detail)
-	}
-	planned, err := resp.PlannedState.Unmarshal(p.typ)
-	if err != nil {
-		t.Fatalf("unmarshal planned state: %v", err)
-	}
-	var out map[string]tftypes.Value
-	if err := planned.As(&out); err != nil {
-		t.Fatalf("planned.As(object): %v", err)
-	}
-	return out
+	return resp
 }
 
 func tfString(s string) tftypes.Value { return tftypes.NewValue(tftypes.String, s) }

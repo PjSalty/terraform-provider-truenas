@@ -24,6 +24,17 @@ The plan shows each of these as a change. Before, the apply failed with
 
 ### Added
 
+- The S3 service of TrueNAS 27.0, as three resources. Against an older server
+  each fails with an error that names the required version.
+  - `truenas_s3_config`: the addresses the service listens on, its certificate,
+    the access that applies to every bucket, and the dataset under which new
+    buckets are created. Start the service with `truenas_service` and
+    `service = "s3"`.
+  - `truenas_s3_bucket`: a bucket with its owner and grants, either on a dataset
+    that TrueNAS creates or on an existing one. Destroying the resource stops
+    serving the bucket and keeps its dataset and objects.
+  - `truenas_s3_access_key`: an access key for an account. TrueNAS returns the
+    secret only when the key is created, so it is kept in the Terraform state.
 - Settings that are new in TrueNAS 27.0. On an older server, setting one is an
   error that names the required version, and leaving it out reads back as null.
   - `truenas_mail_config`: `validate_certificate`, whether to check the

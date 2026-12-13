@@ -117,7 +117,7 @@ func resourceGoFiles(t *testing.T) []string {
 	if err != nil {
 		t.Fatalf("glob resources: %v", err)
 	}
-	rx := regexp.MustCompile(`ProviderTypeName \+ "_[a-z_]+"`)
+	rx := regexp.MustCompile(`ProviderTypeName \+ "_[a-z0-9_]+"`)
 	var out []string
 	for _, m := range matches {
 		if strings.HasSuffix(m, "_test.go") {

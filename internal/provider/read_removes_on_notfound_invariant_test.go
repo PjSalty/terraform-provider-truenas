@@ -68,8 +68,10 @@ var singletonsByDesign = map[string]bool{
 	"iscsi_global.go": true,
 	// Singleton: the replication configuration always exists.
 	"replication_config.go": true,
-	"systemdataset.go":      true,
-	"ups_config.go":         true,
+	// Singleton: the S3 configuration always exists.
+	"s3_config.go":     true,
+	"systemdataset.go": true,
+	"ups_config.go":    true,
 }
 
 // TestResourcesRemoveFromStateOnNotFound verifies that every resource

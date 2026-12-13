@@ -28,7 +28,7 @@ resource "truenas_service" "ssh" {
 
 The following arguments are supported:
 
-* `service` - (Required) The service name (e.g., nfs, cifs, ssh, iscsitarget, snmp, ftp, ups). Changing this attribute forces a new resource to be created.
+* `service` - (Required) The service name (e.g., nfs, cifs, ssh, iscsitarget, snmp, ftp, ups, s3). Changing this attribute forces a new resource to be created.
 * `enable` - (Optional) Whether the service is enabled to start on boot. Default: `false`.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 

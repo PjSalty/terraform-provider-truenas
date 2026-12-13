@@ -42,6 +42,8 @@ func TestPhaseF_ModifyPlanCoverage(t *testing.T) {
 		{"iscsi_portal", NewISCSIPortalResource()},
 		{"pool", NewPoolResource()},
 		{"rsync_task", NewRsyncTaskResource()},
+		{"s3_access_key", NewS3AccessKeyResource()},
+		{"s3_bucket", NewS3BucketResource()},
 		{"scrub_task", NewScrubTaskResource()},
 		{"share_smb", NewSMBShareResource()},
 		{"snapshot_task", NewSnapshotTaskResource()},

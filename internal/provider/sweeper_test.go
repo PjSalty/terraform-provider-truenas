@@ -109,6 +109,14 @@ func init() {
 		Name: "truenas_share_webshare",
 		F:    sweepWebshares,
 	})
+	resource.AddTestSweepers("truenas_s3_bucket", &resource.Sweeper{
+		Name: "truenas_s3_bucket",
+		F:    sweepS3Buckets,
+	})
+	resource.AddTestSweepers("truenas_s3_access_key", &resource.Sweeper{
+		Name: "truenas_s3_access_key",
+		F:    sweepS3AccessKeys,
+	})
 	resource.AddTestSweepers("truenas_share_smb", &resource.Sweeper{
 		Name: "truenas_share_smb",
 		F:    sweepSMBShares,
@@ -202,6 +210,7 @@ func init() {
 			"truenas_zvol",
 			"truenas_share_nfs",
 			"truenas_share_smb",
+			"truenas_s3_bucket",
 			"truenas_iscsi_extent",
 			"truenas_nvmet_namespace",
 			"truenas_snapshot_task",
@@ -214,6 +223,10 @@ func init() {
 	resource.AddTestSweepers("truenas_user", &resource.Sweeper{
 		Name: "truenas_user",
 		F:    sweepUsers,
+		Dependencies: []string{
+			"truenas_s3_bucket",
+			"truenas_s3_access_key",
+		},
 	})
 	resource.AddTestSweepers("truenas_group", &resource.Sweeper{
 		Name: "truenas_group",
@@ -517,6 +530,48 @@ func sweepWebshares(_ string) error {
 		}
 		err := c.DeleteWebshare(ctx, s.ID)
 		sweepLog("truenas_share_webshare", "delete", s.Name, err)
+	}
+	return nil
+}
+
+// sweepS3Buckets reclaims acceptance-test S3 buckets. Deleting a bucket
+// leaves its dataset, which the dataset sweeper then removes.
+func sweepS3Buckets(_ string) error {
+	ctx, cancel := sweepCtx()
+	defer cancel()
+	c := testAccSweeperClient()
+
+	buckets, err := c.ListS3Buckets(ctx)
+	if err != nil {
+		sweepLog("truenas_s3_bucket", "skip", "namespace unavailable (pre-27.0)", nil)
+		return nil
+	}
+	for _, b := range buckets {
+		if !sweeperHasAcctestPrefix(b.Name) {
+			continue
+		}
+		err := c.DeleteS3Bucket(ctx, b.ID)
+		sweepLog("truenas_s3_bucket", "delete", b.Name, err)
+	}
+	return nil
+}
+
+func sweepS3AccessKeys(_ string) error {
+	ctx, cancel := sweepCtx()
+	defer cancel()
+	c := testAccSweeperClient()
+
+	keys, err := c.ListS3AccessKeys(ctx)
+	if err != nil {
+		sweepLog("truenas_s3_access_key", "skip", "namespace unavailable (pre-27.0)", nil)
+		return nil
+	}
+	for _, k := range keys {
+		if !sweeperHasAcctestPrefix(k.Name) {
+			continue
+		}
+		err := c.DeleteS3AccessKey(ctx, k.ID)
+		sweepLog("truenas_s3_access_key", "delete", k.Name, err)
 	}
 	return nil
 }
