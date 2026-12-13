@@ -233,6 +233,7 @@ func TestCRUDDiscipline_DeleteHandlesNotFound(t *testing.T) {
 		"system_advanced.go":        "singleton config resource, Delete is a no-op",
 		"iscsi_global.go":           "singleton config resource, Delete is a no-op",
 		"replication_config.go":     "singleton config resource, Delete is a no-op",
+		"docker_config.go":          "singleton config resource, Delete is a no-op so that the apps keep running; no 404 path",
 		"system_security.go":        "singleton config resource, Delete turns require_nts off via system.security.update; no 404 path",
 		"s3_config.go":              "singleton config resource, Delete is a no-op",
 		"reporting_exporter.go":     "Delete is reporting_exporter.delete which doesn't 404 (always succeeds)",

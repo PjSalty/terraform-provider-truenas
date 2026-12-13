@@ -117,6 +117,7 @@ func TestResourceRegistrationMatchesFilesystem(t *testing.T) {
 		"SMBShare":              "share_smb",
 		"TLSConfig":             "tls_config",
 		"SystemSecurity":        "system_security",
+		"DockerConfig":          "docker_config",
 		"SystemDataset":         "systemdataset",
 		"DirectoryServices":     "directoryservices",
 		"AlertClasses":          "alertclasses",

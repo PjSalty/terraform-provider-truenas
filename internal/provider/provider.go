@@ -387,6 +387,7 @@ func (p *TrueNASProvider) Resources(_ context.Context) []func() resource.Resourc
 		resources.NewNetworkInterfaceResource,
 		resources.NewSystemDatasetResource,
 		resources.NewSystemSecurityResource,
+		resources.NewDockerConfigResource,
 		// v1.10.0, SCALE update control (auto_download + train pinning)
 		resources.NewSystemUpdateResource,
 		resources.NewNTPServerResource,

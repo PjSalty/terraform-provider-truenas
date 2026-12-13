@@ -250,6 +250,7 @@ generated docs under `docs/resources/`, and a runnable example under
 | `truenas_container_device` | Device attached to a container (27.0).      |
 | `truenas_lxc_config` | System-wide container settings (27.0, singleton). |
 | `truenas_vmware`     | VMware snapshot integration credentials.          |
+| `truenas_docker_config` | Pool, networks and registries of apps (singleton). |
 | `truenas_app`        | TrueCharts/SCALE Apps Helm release.               |
 | `truenas_catalog`    | SCALE Apps catalog.                               |
 

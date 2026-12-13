@@ -42,6 +42,10 @@ The plan shows each of these as a change. Before, the apply failed with
   `require_nts` is new in TrueNAS 27.0 and works without a license; FIPS mode,
   STIG mode and the password rules need an Enterprise license. A setting that is
   not configured keeps the value it has.
+- `truenas_docker_config`: the apps service, a singleton. It sets the pool apps
+  run on, the address ranges of their networks, and registry mirrors, and can
+  move the apps to another pool. Only settings that differ are sent, because
+  most of them restart docker.
 - Settings that are new in TrueNAS 27.0. On an older server, setting one is an
   error that names the required version, and leaving it out reads back as null.
   - `truenas_mail_config`: `validate_certificate`, whether to check the
