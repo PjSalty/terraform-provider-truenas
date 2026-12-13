@@ -56,7 +56,7 @@ const (
 
 // smbPurposes is the accepted purpose vocabulary, declared once so the schema
 // validator and smbOptionPurposes cannot drift apart. Verified against the
-// upstream SMBSharePurpose enum for 25.10.x and 26.0.
+// upstream SMBSharePurpose enum for 25.10.x and 27.0.
 var smbPurposes = []string{
 	"DEFAULT_SHARE",
 	"LEGACY_SHARE",

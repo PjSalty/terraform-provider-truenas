@@ -28,7 +28,7 @@ var (
 )
 
 // WebshareResource manages a WebShare share, the share protocol TrueNAS
-// added in 26.0. The sharing.webshare namespace does not exist on 25.10 or
+// added in 27.0. The sharing.webshare namespace does not exist on 25.10 or
 // earlier, so this resource is unusable there; the client turns that into a
 // diagnostic naming the required version rather than a bare
 // method-not-found.
@@ -70,7 +70,7 @@ func (r *WebshareResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true}),
 		},
 		Description: "Manages a WebShare share on TrueNAS SCALE. WebShare is the browser-based share " +
-			"protocol introduced in TrueNAS 26.0; this resource cannot be used against 25.10 or older, " +
+			"protocol introduced in TrueNAS 27.0; this resource cannot be used against 25.10 or older, " +
 			"which have no sharing.webshare namespace.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

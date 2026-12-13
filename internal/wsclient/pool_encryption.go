@@ -15,9 +15,9 @@ import (
 // ConfigDict(extra="forbid", strict=True), so an unknown key is a hard
 // ValidationError on a half-built pool rather than an ignored field.
 //
-// Two of those keys changed incompatibly in TrueNAS 26.0:
+// Two of those keys changed incompatibly in TrueNAS 27.0:
 //
-//	algorithm     present through 25.10, REMOVED in 26.0 and 27.0
+//	algorithm     present through 25.10, REMOVED in 27.0
 //	pbkdf2iters   floor raised from 100000 (default 350000) to 1300000
 //
 // A `from_previous` adapter exists upstream that clamps pbkdf2iters, and it
@@ -28,7 +28,7 @@ import (
 // actionable diagnostic naming the key and the version instead of a pydantic
 // traceback surfaced mid-create.
 
-// Minimum pbkdf2iters accepted from TrueNAS 26.0 onward.
+// Minimum pbkdf2iters accepted from TrueNAS 27.0 onward.
 const poolMinPBKDF2Iters26 = 1300000
 
 // encryptionOptionKeys is every key PoolCreateEncryptionOptions has ever
@@ -78,8 +78,8 @@ func (c *Client) ValidatePoolEncryptionOptions(ctx context.Context, opts map[str
 	}
 
 	if _, present := opts["algorithm"]; present {
-		return fmt.Errorf("encryption_options: %q was removed in TrueNAS 26.0 and this server reports %s; "+
-			"remove the key (AES-256-GCM is the only algorithm on 26.0 and newer)", "algorithm", v)
+		return fmt.Errorf("encryption_options: %q was removed in TrueNAS 27.0 and this server reports %s; "+
+			"remove the key (AES-256-GCM is the only algorithm on 27.0 and newer)", "algorithm", v)
 	}
 
 	if raw, present := opts["pbkdf2iters"]; present {
@@ -87,11 +87,11 @@ func (c *Client) ValidatePoolEncryptionOptions(ctx context.Context, opts map[str
 		if !ok {
 			return fmt.Errorf("encryption_options: %q must be a number, got %T", "pbkdf2iters", raw)
 		}
-		// 0 means "use the server default" in the pre-26 models, and the
+		// 0 means "use the server default" in the pre-27 models, and the
 		// 26 default already satisfies the floor, so only a positive value
 		// below the floor is a problem.
 		if n > 0 && n < poolMinPBKDF2Iters26 {
-			return fmt.Errorf("encryption_options: %q is %d, but TrueNAS 26.0 raised the minimum to %d "+
+			return fmt.Errorf("encryption_options: %q is %d, but TrueNAS 27.0 raised the minimum to %d "+
 				"and this server reports %s; raise it or drop the key to take the server default",
 				"pbkdf2iters", n, poolMinPBKDF2Iters26, v)
 		}

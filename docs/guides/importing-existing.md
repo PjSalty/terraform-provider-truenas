@@ -43,7 +43,7 @@ midclt call pool.snapshottask.query | jq '.[] | {id, dataset}'
 ~> These run on the NAS itself, where `midclt` speaks the same JSON-RPC
 API the provider uses. They need a shell on the box, which the previous
 REST recipes did not. Those were removed rather than updated: TrueNAS
-26.0 deletes the `/api/v2.0` REST API, so they now return 404. With only
+27.0 deletes the `/api/v2.0` REST API, so they now return 404. With only
 API-key access, use this provider's own data sources (`truenas_datasets`,
 `truenas_share_nfs`, and friends) from a scratch workspace instead.
 

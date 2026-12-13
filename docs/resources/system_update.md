@@ -23,7 +23,7 @@ supports. Any plan touching it failed. See
 [issue #32](https://github.com/PjSalty/terraform-provider-truenas/issues/32).
 It is now built on `update.config` / `update.update`:
 `auto_download` became `autocheck`, and `train` became `profile` because
-TrueNAS 26.0 replaced release trains with update profiles. Existing state is
+TrueNAS 27.0 replaced release trains with update profiles. Existing state is
 migrated automatically by a schema upgrader; `autocheck` carries over, and
 `profile` is left empty for the next refresh to fill because a stored train
 name is not a valid profile.
@@ -101,5 +101,5 @@ nothing to delete; Terraform simply stops managing it.
 ### Version compatibility
 
 `update.config`, `update.update`, `update.profile_choices` and `update.status`
-are present on TrueNAS 25.10, 26.0 and 27.0 alike, so one code path covers
+are present on TrueNAS 25.10 and 27.0 alike, so one code path covers
 every supported release.

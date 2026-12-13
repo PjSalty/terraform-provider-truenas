@@ -39,6 +39,8 @@ type SystemAdvanced struct {
 	SyslogAudit        bool                         `json:"syslog_audit"`
 	KdumpEnabled       bool                         `json:"kdump_enabled"`
 	KernelExtraOptions string                       `json:"kernel_extra_options"`
+	// New in TrueNAS 27.0, nil on a server without it.
+	Nvidia *bool `json:"nvidia"`
 }
 
 // SystemAdvancedUpdateRequest is the body for system.advanced.update. Every
@@ -66,4 +68,5 @@ type SystemAdvancedUpdateRequest struct {
 	SyslogAudit        *bool                         `json:"syslog_audit,omitempty"`
 	KdumpEnabled       *bool                         `json:"kdump_enabled,omitempty"`
 	KernelExtraOptions *string                       `json:"kernel_extra_options,omitempty"`
+	Nvidia             *bool                         `json:"nvidia,omitempty"`
 }

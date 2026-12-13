@@ -120,3 +120,17 @@ func (c *Client) ServerVersion(ctx context.Context) (ServerVersion, error) {
 	c.serverVersionMu.Unlock()
 	return v, nil
 }
+
+// require27 refuses an argument that TrueNAS 27.0 added when the connected
+// server is older. The API models reject unknown keys, and that rejection does
+// not say which release added the field, so the check happens before the call.
+func (c *Client) require27(ctx context.Context, argument string) error {
+	v, err := c.ServerVersion(ctx)
+	if err != nil {
+		return err
+	}
+	if !v.AtLeast(27, 0) {
+		return fmt.Errorf("%s requires TrueNAS 27.0 or newer; this server reports %s", argument, v)
+	}
+	return nil
+}

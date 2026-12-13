@@ -29,7 +29,10 @@ resource "truenas_iscsi_initiator" "example" {
 
 The following arguments are supported:
 
-* `initiators` - (Optional) List of initiator IQNs allowed to connect. Empty list allows all initiators.
+* `initiators` - (Optional) List of initiator IQNs allowed to connect. An empty
+  list allows all initiators, so changing it to `[]` removes every entry and
+  opens the group to any host that can reach the portal. Left out, the list on
+  the server stays as it is.
 * `comment` - (Optional) A comment for the initiator group.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 

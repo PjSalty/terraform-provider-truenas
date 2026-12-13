@@ -16,6 +16,7 @@ type VM struct {
 	HideFromMsr                bool       `json:"hide_from_msr"`
 	EnsureDisplayDevice        bool       `json:"ensure_display_device"`
 	Time                       string     `json:"time"`
+	VideoModel                 *string    `json:"video_model"` // new in TrueNAS 27.0, nil before
 	ShutdownTimeout            int        `json:"shutdown_timeout"`
 	ArchType                   *string    `json:"arch_type"`
 	MachineType                *string    `json:"machine_type"`
@@ -59,6 +60,7 @@ type VMCreateRequest struct {
 	HideFromMsr                *bool   `json:"hide_from_msr,omitempty"`
 	EnsureDisplayDevice        *bool   `json:"ensure_display_device,omitempty"`
 	Time                       *string `json:"time,omitempty"`
+	VideoModel                 *string `json:"video_model,omitempty"`
 	ShutdownTimeout            *int    `json:"shutdown_timeout,omitempty"`
 	ArchType                   *string `json:"arch_type,omitempty"`
 	MachineType                *string `json:"machine_type,omitempty"`
@@ -91,6 +93,7 @@ type VMUpdateRequest struct {
 	HideFromMsr                *bool   `json:"hide_from_msr,omitempty"`
 	EnsureDisplayDevice        *bool   `json:"ensure_display_device,omitempty"`
 	Time                       *string `json:"time,omitempty"`
+	VideoModel                 *string `json:"video_model,omitempty"`
 	ShutdownTimeout            *int    `json:"shutdown_timeout,omitempty"`
 	ArchType                   *string `json:"arch_type,omitempty"`
 	MachineType                *string `json:"machine_type,omitempty"`

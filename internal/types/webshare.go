@@ -1,6 +1,6 @@
 package types
 
-// Webshare is a WebShare share, new in TrueNAS 26.0. There is no
+// Webshare is a WebShare share, new in TrueNAS 27.0. There is no
 // counterpart in 25.10 or earlier: api/v26_0_0/webshare.py has no
 // v25_10_5 equivalent, and the sharing.webshare namespace does not exist
 // on those releases.

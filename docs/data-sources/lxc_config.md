@@ -3,17 +3,17 @@
 page_title: "truenas_lxc_config Data Source - truenas"
 subcategory: ""
 description: |-
-  Reads the singleton LXC container configuration on TrueNAS SCALE. LXC containers are introduced in TrueNAS 26.0; this data source cannot be used against 25.10 or older, which have no lxc namespace.
+  Reads the singleton LXC container configuration on TrueNAS SCALE. LXC containers are introduced in TrueNAS 27.0; this data source cannot be used against 25.10 or older, which have no lxc namespace.
 ---
 
 # truenas_lxc_config (Data Source)
 
-Reads the singleton LXC container configuration on TrueNAS SCALE. LXC containers are introduced in TrueNAS 26.0; this data source cannot be used against 25.10 or older, which have no lxc namespace.
+Reads the singleton LXC container configuration on TrueNAS SCALE. LXC containers are introduced in TrueNAS 27.0; this data source cannot be used against 25.10 or older, which have no lxc namespace.
 
 ## Example Usage
 
 ```terraform
-# LXC containers are introduced in TrueNAS 26.0. Against 25.10 or older
+# LXC containers are introduced in TrueNAS 27.0. Against 25.10 or older
 # this data source errors: the lxc namespace does not exist there.
 data "truenas_lxc_config" "current" {}
 

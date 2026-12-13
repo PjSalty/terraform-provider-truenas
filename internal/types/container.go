@@ -1,6 +1,6 @@
 package types
 
-// Container models a TrueNAS LXC container, new in 26.0. The container
+// Container models a TrueNAS LXC container, new in 27.0. The container
 // namespace does not exist on 25.10 or earlier.
 //
 // Dataset, DefaultNetwork and Status are excluded_field() on

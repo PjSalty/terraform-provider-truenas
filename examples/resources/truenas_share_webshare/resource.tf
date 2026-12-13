@@ -1,4 +1,4 @@
-# WebShare is the browser-based share protocol TrueNAS added in 26.0.
+# WebShare is the browser-based share protocol TrueNAS added in 27.0.
 # This resource cannot be used against 25.10 or older, which have no
 # sharing.webshare namespace.
 

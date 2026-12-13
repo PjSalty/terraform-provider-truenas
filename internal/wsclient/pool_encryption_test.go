@@ -52,9 +52,9 @@ func TestValidatePoolEncryptionOptions_algorithmRejectedOn26(t *testing.T) {
 		"algorithm": "AES-256-GCM",
 	})
 	if err == nil {
-		t.Fatal("algorithm accepted on 26.0; middleware would reject it mid-create")
+		t.Fatal("algorithm accepted on 27.0; middleware would reject it mid-create")
 	}
-	for _, want := range []string{"algorithm", "26.0", "26.0.0-BETA.2"} {
+	for _, want := range []string{"algorithm", "27.0", "26.0.0-BETA.2"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("diagnostic should mention %q, got: %v", want, err)
 		}
@@ -70,7 +70,7 @@ func TestValidatePoolEncryptionOptions_algorithmRejectedOn27(t *testing.T) {
 	}
 }
 
-// The floor moved from 100000 to 1300000 in 26.0.
+// The floor moved from 100000 to 1300000 in 27.0.
 func TestValidatePoolEncryptionOptions_pbkdf2iters(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -79,9 +79,9 @@ func TestValidatePoolEncryptionOptions_pbkdf2iters(t *testing.T) {
 		wantErr bool
 	}{
 		{"old default fine on 25.10", "25.10.4", float64(350000), false},
-		{"old default rejected on 26.0", "26.0.0-BETA.2", float64(350000), true},
-		{"new floor accepted on 26.0", "26.0.0-BETA.2", float64(1300000), false},
-		{"above floor accepted on 26.0", "26.0.0-BETA.2", float64(2000000), false},
+		{"old default rejected on 27.0", "26.0.0-BETA.2", float64(350000), true},
+		{"new floor accepted on 27.0", "26.0.0-BETA.2", float64(1300000), false},
+		{"above floor accepted on 27.0", "26.0.0-BETA.2", float64(2000000), false},
 		// 0 means "server default" and the 26 default already clears the
 		// floor, so it must not be flagged.
 		{"zero means server default", "26.0.0-BETA.2", float64(0), false},
@@ -142,7 +142,7 @@ func TestValidatePoolEncryptionOptions_validKeysPass(t *testing.T) {
 		"pbkdf2iters":  float64(1300000),
 	})
 	if err != nil {
-		t.Errorf("valid 26.0 options rejected: %v", err)
+		t.Errorf("valid 27.0 options rejected: %v", err)
 	}
 }
 

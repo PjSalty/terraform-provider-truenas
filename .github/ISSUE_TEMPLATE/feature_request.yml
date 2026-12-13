@@ -35,7 +35,9 @@ body:
     id: api_endpoint
     attributes:
       label: TrueNAS SCALE API method
-      description: The JSON-RPC method name, or a link to https://www.truenas.com/docs/scale/scaleapireference/. The provider speaks JSON-RPC over WebSocket; the REST API it used to call was removed in TrueNAS 26.0.
+      description: >-
+        The JSON-RPC method name, or a link to https://www.truenas.com/docs/scale/scaleapireference/.
+        The provider speaks JSON-RPC over WebSocket; the REST API it used to call was removed in TrueNAS 27.0.
       placeholder: "pool.dataset.create"
 
   - type: textarea

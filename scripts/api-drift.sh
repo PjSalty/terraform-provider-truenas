@@ -5,9 +5,9 @@
 #
 # Why this exists: nothing in CI previously checked that the middleware
 # methods the provider calls still exist. service.start and service.stop
-# were marked removed_in="v26.04" in 25.10.0 and went @private in 26.0,
+# were marked removed_in="v27.04" in 25.10.0 and went @private in 27.0,
 # and the provider kept calling them. Nothing failed, because the code
-# compiled, the unit tests used fakes, and no live 26.0 box was in CI.
+# compiled, the unit tests used fakes, and no live 27.0 box was in CI.
 # A removal is only observable against the upstream API definitions, so
 # that is what this checks.
 #
@@ -209,7 +209,7 @@ while IFS= read -r m; do
     query|get_instance|create|update|delete|config) continue ;;
   esac
   # Not method names: hostnames in docs/examples, and version strings
-  # like v26.04 that appear in comments.
+  # like v27.04 that appear in comments.
   case "$m" in
     *.com|*.org|*.net|*.io|*.local|*.dev) continue ;;
   esac

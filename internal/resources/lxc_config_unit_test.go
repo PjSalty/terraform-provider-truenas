@@ -86,7 +86,7 @@ func TestLXCConfigResource_refreshStateError(t *testing.T) {
 	if err == nil {
 		t.Fatal("a missing lxc namespace was treated as a successful read")
 	}
-	if !strings.Contains(err.Error(), "26.0") {
+	if !strings.Contains(err.Error(), "27.0") {
 		t.Errorf("diagnostic should name the required version, got: %v", err)
 	}
 }

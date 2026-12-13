@@ -166,7 +166,7 @@ acc_check_url() {
 
 # acc_check_auth dials the JSON-RPC WebSocket API with the configured
 # key via cmd/wspreflight and verifies the system.info round-trip.
-# WS-based (not REST curl) because TrueNAS 26 removed /api/v2.0, this
+# WS-based (not REST curl) because TrueNAS 27 removed /api/v2.0, this
 # probe travels exactly the path the provider itself uses.
 # Caches the probe output for acc_check_pool.
 ACC_PREFLIGHT_JSON=""

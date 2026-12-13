@@ -160,7 +160,7 @@ func TestWebshareResource_preV26ErrorSurfaces(t *testing.T) {
 	if !resp.Diagnostics.HasError() {
 		t.Fatal("create succeeded against a server with no webshare namespace")
 	}
-	if !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "26.0") {
+	if !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "27.0") {
 		t.Errorf("diagnostic should name the required version: %s", resp.Diagnostics.Errors()[0].Detail())
 	}
 }

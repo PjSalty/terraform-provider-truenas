@@ -7,4 +7,7 @@ resource "truenas_mail_config" "this" {
   smtp           = true
   user           = "truenas"
   pass           = "smtp-password"
+
+  # TrueNAS 27.0 or newer: accept a mail server with a self-signed certificate.
+  # validate_certificate = false
 }

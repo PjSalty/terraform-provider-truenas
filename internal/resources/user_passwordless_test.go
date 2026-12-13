@@ -413,7 +413,7 @@ func TestUserResource_Create_passwordlessOmitsTheKey(t *testing.T) {
 	}
 }
 
-// --- webshare (TrueNAS 26.0) ---
+// --- webshare (TrueNAS 27.0) ---
 
 // userVersionRecorder answers system.info with the given release and records
 // the user.update body.
@@ -477,7 +477,7 @@ func TestUserResource_Update_alwaysSendsWebshareOn26(t *testing.T) {
 	}
 	v, present := got["webshare"]
 	if !present {
-		t.Fatalf("webshare omitted on a 26.0 server; the group would be re-added: %v", got)
+		t.Fatalf("webshare omitted on a 27.0 server; the group would be re-added: %v", got)
 	}
 	if v != false {
 		t.Errorf("webshare = %v, want false", v)

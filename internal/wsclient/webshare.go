@@ -12,7 +12,7 @@ import (
 
 // JSON-RPC method namespace for WebShare shares: sharing.webshare.{...}.
 //
-// The whole namespace is new in TrueNAS 26.0. On 25.10 and older it does
+// The whole namespace is new in TrueNAS 27.0. On 25.10 and older it does
 // not exist at all, so every call here answers method-not-found. That is
 // translated into a message naming the required version rather than left
 // as a bare -32601, which names only the method and points nowhere near
@@ -28,7 +28,7 @@ func errWebshareUnsupported(err error, what string) error {
 	if !isMethodUnknown(err) {
 		return err
 	}
-	return fmt.Errorf("%s: WebShare requires TrueNAS 26.0 or newer. "+
+	return fmt.Errorf("%s: WebShare requires TrueNAS 27.0 or newer. "+
 		"This server has no sharing.webshare namespace, so the truenas_share_webshare "+
 		"resource cannot be used against it (%w)", what, err)
 }

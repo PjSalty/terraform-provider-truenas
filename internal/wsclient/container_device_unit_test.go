@@ -139,7 +139,7 @@ func TestDeleteContainerDevice_nilOptionsSendSafeDefaults(t *testing.T) {
 	}
 }
 
-// The whole namespace is absent before 26.0. A bare -32601 names only the
+// The whole namespace is absent before 27.0. A bare -32601 names only the
 // method, so every entry point translates it into something actionable.
 func TestContainerDevice_methodNotFoundExplainsVersion(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -172,7 +172,7 @@ func TestContainerDevice_methodNotFoundExplainsVersion(t *testing.T) {
 			if err == nil {
 				t.Fatal("a missing namespace was treated as success")
 			}
-			if !strings.Contains(err.Error(), "26.0") {
+			if !strings.Contains(err.Error(), "27.0") {
 				t.Errorf("diagnostic should name the required version, got: %v", err)
 			}
 		})
@@ -190,7 +190,7 @@ func TestContainerDevice_otherErrorsNotBlamedOnVersion(t *testing.T) {
 	c, _ := ts.NewClient(ctx)
 	if err := c.DeleteContainerDevice(ctx, 1, nil); err == nil {
 		t.Fatal("an error was swallowed")
-	} else if strings.Contains(err.Error(), "26.0") {
+	} else if strings.Contains(err.Error(), "27.0") {
 		t.Errorf("a permission error was blamed on the TrueNAS version: %v", err)
 	}
 }
@@ -256,7 +256,7 @@ func TestListContainerImages(t *testing.T) {
 		if err == nil {
 			t.Fatal("a missing namespace was treated as success")
 		}
-		if !strings.Contains(err.Error(), "26.0") {
+		if !strings.Contains(err.Error(), "27.0") {
 			t.Errorf("diagnostic should name the required version, got: %v", err)
 		}
 	})

@@ -43,7 +43,7 @@ const (
 	containerIdmapIsolated = "ISOLATED"
 )
 
-// ContainerResource manages an LXC container, new in TrueNAS 26.0. The
+// ContainerResource manages an LXC container, new in TrueNAS 27.0. The
 // container namespace does not exist on 25.10 or older, so this resource
 // is unusable there; the client turns that into a diagnostic naming the
 // required version rather than a bare method-not-found.
@@ -115,7 +115,7 @@ func (r *ContainerResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true}),
 		},
 		Description: "Manages an LXC container on TrueNAS SCALE. Containers are introduced in " +
-			"TrueNAS 26.0; this resource cannot be used against 25.10 or older, which have no " +
+			"TrueNAS 27.0; this resource cannot be used against 25.10 or older, which have no " +
 			"container namespace. Devices are managed by truenas_container_device.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

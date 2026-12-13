@@ -15,7 +15,7 @@ import (
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
-// Containers are new in TrueNAS 26.0. On 25.10 and older the container
+// Containers are new in TrueNAS 27.0. On 25.10 and older the container
 // namespace does not exist at all, so these skip rather than fail: a red
 // suite on a 25.10 box would say nothing about the provider.
 func testAccContainerPreCheck(t *testing.T) {

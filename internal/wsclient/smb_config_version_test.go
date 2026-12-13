@@ -24,19 +24,19 @@ func TestNormalizeSMBConfig(t *testing.T) {
 		wantDialect  types.SMBDialect
 	}{
 		{
-			name:         "26.0 minimum_protocol SMB2",
+			name:         "27.0 minimum_protocol SMB2",
 			in:           types.SMBConfig{MinimumProtocol: strp("SMB2")},
 			wantProtocol: "SMB2", wantSMB1: false, wantDialect: types.SMBDialectMinimumProtocol,
 		},
 		{
-			name:         "26.0 minimum_protocol SMB1",
+			name:         "27.0 minimum_protocol SMB1",
 			in:           types.SMBConfig{MinimumProtocol: strp("SMB1")},
 			wantProtocol: "SMB1", wantSMB1: true, wantDialect: types.SMBDialectMinimumProtocol,
 		},
 		{
 			// SMB3 has no legacy representation at all, so it must survive
 			// the round trip untouched rather than collapsing to SMB2.
-			name:         "26.0 minimum_protocol SMB3",
+			name:         "27.0 minimum_protocol SMB3",
 			in:           types.SMBConfig{MinimumProtocol: strp("SMB3")},
 			wantProtocol: "SMB3", wantSMB1: false, wantDialect: types.SMBDialectMinimumProtocol,
 		},
@@ -101,7 +101,7 @@ func TestBuildSMBUpdateBody_modernDialect(t *testing.T) {
 		t.Errorf("minimum_protocol = %v, want SMB3", body.MinimumProtocol)
 	}
 	if body.EnableSMB1 != nil {
-		t.Error("enable_smb1 was set on a 26.0 body; the model forbids the key and would hard-fail")
+		t.Error("enable_smb1 was set on a 27.0 body; the model forbids the key and would hard-fail")
 	}
 }
 
@@ -138,7 +138,7 @@ func TestBuildSMBUpdateBody_smb3OnLegacyIsAnError(t *testing.T) {
 	if err == nil {
 		t.Fatal("SMB3 was silently accepted on a server that cannot express it")
 	}
-	if !strings.Contains(err.Error(), "26.0") {
+	if !strings.Contains(err.Error(), "27.0") {
 		t.Errorf("error should say which version is required, got: %v", err)
 	}
 }
@@ -205,7 +205,7 @@ func TestUpdateSMBConfig_sendsTheKeyTheServerSpeaks(t *testing.T) {
 		wantValue   interface{}
 		reqProtocol string
 	}{
-		{"26.0 server gets minimum_protocol", true, "minimum_protocol", "enable_smb1", "SMB1", "SMB1"},
+		{"27.0 server gets minimum_protocol", true, "minimum_protocol", "enable_smb1", "SMB1", "SMB1"},
 		{"25.10 server gets enable_smb1", false, "enable_smb1", "minimum_protocol", true, "SMB1"},
 	}
 	for _, tc := range cases {
@@ -267,7 +267,7 @@ func TestUpdateSMBConfig_reusesDialectFromPriorRead(t *testing.T) {
 		t.Errorf("smb.config called %d times, want 1 (the Read); Update should reuse the cached dialect", configCalls)
 	}
 	if _, present := got["enable_smb1"]; present {
-		t.Error("legacy key leaked onto a 26.0 body")
+		t.Error("legacy key leaked onto a 27.0 body")
 	}
 }
 
@@ -386,7 +386,7 @@ func TestUpdateSMBConfig_responseDecodeError(t *testing.T) {
 	}
 }
 
-// --- search_protocols, new in TrueNAS 26.0 ---
+// --- search_protocols, new in TrueNAS 27.0 ---
 
 func TestBuildSMBUpdateBody_searchProtocolsOn26(t *testing.T) {
 	sp := []string{"SPOTLIGHT"}
@@ -401,7 +401,7 @@ func TestBuildSMBUpdateBody_searchProtocolsOn26(t *testing.T) {
 	}
 }
 
-// The field does not exist before 26.0 and those models forbid unknown keys,
+// The field does not exist before 27.0 and those models forbid unknown keys,
 // so asking for it against an older server must be a clear refusal rather
 // than a ValidationError from middleware.
 func TestBuildSMBUpdateBody_searchProtocolsRejectedPre26(t *testing.T) {
@@ -410,9 +410,9 @@ func TestBuildSMBUpdateBody_searchProtocolsRejectedPre26(t *testing.T) {
 		&types.SMBConfigUpdateRequest{SearchProtocols: &sp},
 		types.SMBDialectEnableSMB1)
 	if err == nil {
-		t.Fatal("search_protocols was sent to a pre-26.0 server")
+		t.Fatal("search_protocols was sent to a pre-27.0 server")
 	}
-	if !strings.Contains(err.Error(), "26.0") {
+	if !strings.Contains(err.Error(), "27.0") {
 		t.Errorf("diagnostic should name the required version, got: %v", err)
 	}
 }
@@ -493,7 +493,7 @@ func TestBuildSMBUpdateBody_emptySearchProtocolsAsksNothingPre26(t *testing.T) {
 				&types.SMBConfigUpdateRequest{Description: strp("updated"), SearchProtocols: sp},
 				types.SMBDialectEnableSMB1)
 			if err != nil {
-				t.Fatalf("an empty search_protocols was refused on a pre-26.0 server: %v", err)
+				t.Fatalf("an empty search_protocols was refused on a pre-27.0 server: %v", err)
 			}
 			b, err := json.Marshal(body)
 			if err != nil {

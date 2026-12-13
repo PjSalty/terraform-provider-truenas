@@ -870,7 +870,7 @@ func TestContainerResource_deleteNeverRecurses(t *testing.T) {
 // Without it the framework replans every Computed attribute as unknown on
 // any update, so `terraform plan` right after a successful apply reports a
 // change with nothing behind it. That was found by an acceptance run
-// against a live 26.0 box, which does not gate CI, so it is pinned here
+// against a live 27.0 box, which does not gate CI, so it is pinned here
 // where a plain `go test` catches it.
 //
 // Refresh still rewrites all three from the server, so pinning the PLANNED

@@ -43,7 +43,7 @@ var (
 )
 
 // LXCConfigResource manages the system-wide LXC container configuration,
-// new in TrueNAS 26.0. The lxc namespace does not exist on 25.10 or older.
+// new in TrueNAS 27.0. The lxc namespace does not exist on 25.10 or older.
 type LXCConfigResource struct {
 	client *wsclient.Client
 }
@@ -75,7 +75,7 @@ func (r *LXCConfigResource) Schema(ctx context.Context, _ resource.SchemaRequest
 		Description: "Manages the system-wide LXC container configuration on TrueNAS SCALE: the default " +
 			"pool for container and image datasets, and the bridge and networks used for container " +
 			"networking. This is a singleton, TrueNAS has exactly one LXC configuration. Requires " +
-			"TrueNAS 26.0 or newer.",
+			"TrueNAS 27.0 or newer.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "Fixed singleton identifier. Always \"lxc_config\".",

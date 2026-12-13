@@ -189,7 +189,7 @@ func TestUpdateService_serverError(t *testing.T) {
 //
 // It records every method it was asked for, so a test can assert that
 // service.start / service.stop are never emitted again: those are
-// @private on TrueNAS 26 and calling them returns method-not-found.
+// @private on TrueNAS 27 and calling them returns method-not-found.
 // jobResult is what core.get_jobs reports as the job's result.
 type serviceControlRecorder struct {
 	methods []string
@@ -231,7 +231,7 @@ func TestStartService(t *testing.T) {
 	// The removed methods must never be emitted.
 	for _, m := range rec.methods {
 		if m == "service.start" || m == "service.stop" {
-			t.Fatalf("emitted %q, which is @private on TrueNAS 26", m)
+			t.Fatalf("emitted %q, which is @private on TrueNAS 27", m)
 		}
 	}
 	// It must have gone through the job path, not a plain Call. Without
@@ -348,7 +348,7 @@ func TestStopService_serverError(t *testing.T) {
 // --- pre-25.10 fallback ---
 //
 // service.control does not exist before 25.10.0, and service.start/stop
-// do not exist from 26.0. Neither method alone covers the supported
+// do not exist from 27.0. Neither method alone covers the supported
 // range, so control is tried first and only a method-not-found falls
 // back.
 

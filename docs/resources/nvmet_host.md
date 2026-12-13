@@ -20,6 +20,9 @@ represented in-place force a resource replacement as noted below.
 ```terraform
 resource "truenas_nvmet_host" "example" {
   hostnqn = "nqn.2014-08.org.nvmexpress:uuid:11111111-1111-1111-1111-111111111111"
+
+  # TrueNAS 27.0 or newer.
+  # description = "Backup host"
 }
 ```
 
@@ -28,6 +31,7 @@ resource "truenas_nvmet_host" "example" {
 The following arguments are supported:
 
 * `hostnqn` - (Required) NQN of the host that will connect to this TrueNAS.
+* `description` - (Optional) Description of the host. Requires TrueNAS 27.0 or newer; null on an older server.
 * `dhchap_key` - (Optional) Secret the host must present when connecting. Marked sensitive.
 * `dhchap_ctrl_key` - (Optional) Secret TrueNAS will present to the host (bi-directional auth). Marked sensitive.
 * `dhchap_dhgroup` - (Optional) Diffie-Hellman group used on top of CHAP (2048-BIT, 3072-BIT, 4096-BIT, 6144-BIT, 8192-BIT). Valid values: `2048-BIT`, `3072-BIT`, `4096-BIT`, `6144-BIT`, `8192-BIT`.

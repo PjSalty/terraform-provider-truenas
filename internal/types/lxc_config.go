@@ -1,7 +1,7 @@
 package types
 
 // LXCConfig is the system-wide LXC container configuration, new in
-// TrueNAS 26.0. The lxc namespace does not exist on 25.10 or earlier.
+// TrueNAS 27.0. The lxc namespace does not exist on 25.10 or earlier.
 //
 // It is a ConfigService singleton: one row, read with lxc.config and
 // written with lxc.update.

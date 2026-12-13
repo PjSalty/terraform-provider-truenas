@@ -32,6 +32,7 @@ type VMDataSourceModel struct {
 	BootloaderOvmf   types.String `tfsdk:"bootloader_ovmf"`
 	Autostart        types.Bool   `tfsdk:"autostart"`
 	Time             types.String `tfsdk:"time"`
+	VideoModel       types.String `tfsdk:"video_model"`
 	ShutdownTimeout  types.Int64  `tfsdk:"shutdown_timeout"`
 	CPUMode          types.String `tfsdk:"cpu_mode"`
 	CPUModel         types.String `tfsdk:"cpu_model"`
@@ -98,6 +99,10 @@ func (d *VMDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, res
 			},
 			"time": schema.StringAttribute{
 				Description: "Clock configuration (LOCAL, UTC).",
+				Computed:    true,
+			},
+			"video_model": schema.StringAttribute{
+				Description: "Video adapter shown to the guest. Null on TrueNAS below 27.0.",
 				Computed:    true,
 			},
 			"shutdown_timeout": schema.Int64Attribute{
@@ -176,6 +181,7 @@ func (d *VMDataSource) Read(ctx context.Context, req datasource.ReadRequest, res
 	config.BootloaderOvmf = types.StringValue(vm.BootloaderOvmf)
 	config.Autostart = types.BoolValue(vm.Autostart)
 	config.Time = types.StringValue(vm.Time)
+	config.VideoModel = types.StringPointerValue(vm.VideoModel)
 	config.ShutdownTimeout = types.Int64Value(int64(vm.ShutdownTimeout))
 	config.CPUMode = types.StringValue(vm.CPUMode)
 	if vm.CPUModel != nil {

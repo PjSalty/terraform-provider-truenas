@@ -54,7 +54,7 @@ func allDataSources() []dataSourceCase {
 		{"keychain_credential", NewKeychainCredentialDataSource, "_keychain_credential"},
 		{"snapshot_task", NewSnapshotTaskDataSource, "_snapshot_task"},
 		{"alert_service", NewAlertServiceDataSource, "_alert_service"},
-		// TrueNAS 26.0
+		// TrueNAS 27.0
 		{"container_images", NewContainerImagesDataSource, "_container_images"},
 		{"lxc_config", NewLXCConfigDataSource, "_lxc_config"},
 	}

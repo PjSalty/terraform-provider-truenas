@@ -42,6 +42,12 @@ func (c *Client) GetSystemAdvanced(ctx context.Context) (*types.SystemAdvanced, 
 func (c *Client) UpdateSystemAdvanced(ctx context.Context, req *types.SystemAdvancedUpdateRequest) (*types.SystemAdvanced, error) {
 	tflog.Trace(ctx, "UpdateSystemAdvanced (ws) start")
 
+	if req.Nvidia != nil {
+		if err := c.require27(ctx, "nvidia"); err != nil {
+			return nil, err
+		}
+	}
+
 	result, err := c.Call(ctx, "system.advanced.update",
 		[]interface{}{req}, CallOptions{})
 	if err != nil {

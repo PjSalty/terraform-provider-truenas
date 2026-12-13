@@ -12,11 +12,11 @@ import (
 
 // JSON-RPC method namespace for SMB service: smb.{config,update}.
 //
-// TrueNAS 26.0 replaced smb.config's boolean enable_smb1 with the tri-state
+// TrueNAS 27.0 replaced smb.config's boolean enable_smb1 with the tri-state
 // minimum_protocol (api/v26_0_0/smb.py:152,175). The models on both sides are
 // ConfigDict(extra="forbid", strict=True), so the wrong key is a hard
 // ValidationError rather than an ignored field, in BOTH directions:
-// minimum_protocol on 25.10 fails exactly as hard as enable_smb1 on 26.
+// minimum_protocol on 25.10 fails exactly as hard as enable_smb1 on 27.
 //
 // Middleware does ship from_previous/to_previous adapters for this
 // (api/v26_0_0/smb.py:298,303), but they only run for a client pinned to an
@@ -25,7 +25,7 @@ import (
 // provider gets the raw v26 model and must translate for itself.
 //
 // The true<->SMB1 / false<->SMB2 mapping is not a guess. It is fixed by
-// middleware's own data migration (alembic 26.0 smb-minimum-protocol:
+// middleware's own data migration (alembic 27.0 smb-minimum-protocol:
 // CASE WHEN cifs_srv_enable_smb1 = 1 THEN 'SMB1' ELSE 'SMB2' END) and by the
 // v26 adapter. SMB3 has no legacy representation at all.
 
@@ -45,7 +45,7 @@ type smbUpdateBody struct {
 	EnableSMB1      *bool   `json:"enable_smb1,omitempty"`
 	MinimumProtocol *string `json:"minimum_protocol,omitempty"`
 
-	// 26.0 and newer only. Omitted entirely on older servers, whose models
+	// 27.0 and newer only. Omitted entirely on older servers, whose models
 	// reject unknown keys.
 	SearchProtocols *[]string `json:"search_protocols,omitempty"`
 }
@@ -70,7 +70,7 @@ func normalizeSMBConfig(cfg *types.SMBConfig) error {
 		}
 	default:
 		return fmt.Errorf("smb.config returned neither %q (TrueNAS 25.10 and older) nor %q "+
-			"(TrueNAS 26.0 and newer); cannot determine the SMB protocol setting",
+			"(TrueNAS 27.0 and newer); cannot determine the SMB protocol setting",
 			"enable_smb1", "minimum_protocol")
 	}
 	cfg.SMB1Enabled = cfg.Protocol == types.SMBProtocolSMB1
@@ -118,9 +118,9 @@ func buildSMBUpdateBody(req *types.SMBConfigUpdateRequest, d types.SMBDialect) (
 		Dirmask:        req.Dirmask,
 	}
 
-	// search_protocols arrived in 26.0. It is only ever emitted against a
+	// search_protocols arrived in 27.0. It is only ever emitted against a
 	// server that has the field, for the same reason as the protocol keys:
-	// the pre-26.0 models are extra="forbid", so an unknown key is a hard
+	// the pre-27.0 models are extra="forbid", so an unknown key is a hard
 	// ValidationError rather than an ignored one.
 	if req.SearchProtocols != nil {
 		switch {
@@ -134,7 +134,7 @@ func buildSMBUpdateBody(req *types.SMBConfigUpdateRequest, d types.SMBDialect) (
 			v = append(v, (*req.SearchProtocols)...)
 			body.SearchProtocols = &v
 		case len(*req.SearchProtocols) > 0:
-			return nil, fmt.Errorf("search_protocols requires TrueNAS 26.0 or newer; "+
+			return nil, fmt.Errorf("search_protocols requires TrueNAS 27.0 or newer; "+
 				"this server still uses the %q field", "enable_smb1")
 		}
 		// What is left is an empty list for a server without the field. It
@@ -167,7 +167,7 @@ func buildSMBUpdateBody(req *types.SMBConfigUpdateRequest, d types.SMBDialect) (
 		default:
 			// SMB3 cannot be expressed as a boolean. Degrading it to
 			// false would quietly apply SMB2 and report success.
-			return nil, fmt.Errorf("minimum_protocol %q requires TrueNAS 26.0 or newer; "+
+			return nil, fmt.Errorf("minimum_protocol %q requires TrueNAS 27.0 or newer; "+
 				"this server only has the legacy enable_smb1 boolean, which can express %q and %q",
 				*req.MinimumProtocol, types.SMBProtocolSMB1, types.SMBProtocolSMB2)
 		}

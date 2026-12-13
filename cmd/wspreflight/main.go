@@ -3,7 +3,7 @@
 // credentials and prints "<version>\t<pool1,pool2,...>" on success.
 //
 // The shell preflight (scripts/lib/_env.sh) used to curl the REST
-// /api/v2.0/system/info endpoint, which TrueNAS 26 removed. This
+// /api/v2.0/system/info endpoint, which TrueNAS 27 removed. This
 // probe travels the same WS path the provider itself uses, so the
 // preflight validates exactly what the suite will exercise.
 package main

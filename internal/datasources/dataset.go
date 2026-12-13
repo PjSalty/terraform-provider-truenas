@@ -166,8 +166,8 @@ func (d *DatasetDataSource) Read(ctx context.Context, req datasource.ReadRequest
 			config.Refquota = types.Int64Value(v)
 		}
 	}
-	if dataset.Comments != nil {
-		config.Comments = types.StringValue(dataset.Comments.Value)
+	if comments := dataset.GetComments(); comments != "" {
+		config.Comments = types.StringValue(comments)
 	}
 	if dataset.Sync != nil {
 		config.Sync = types.StringValue(dataset.Sync.Value)

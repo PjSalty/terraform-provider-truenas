@@ -2,7 +2,7 @@
 page_title: "truenas_container_images Data Source - terraform-provider-truenas"
 subcategory: "Virtualization"
 description: |-
-  Lists the images available to create LXC containers from on TrueNAS SCALE. Requires TrueNAS 26.0 or newer.
+  Lists the images available to create LXC containers from on TrueNAS SCALE. Requires TrueNAS 27.0 or newer.
 ---
 
 # truenas_container_images (Data Source)
@@ -10,7 +10,7 @@ description: |-
 Lists the images an LXC container can be created from, with every version the
 registry currently publishes for each.
 
-~> **Requires TrueNAS 26.0 or newer.** The `container.image` API namespace does
+~> **Requires TrueNAS 27.0 or newer.** The `container.image` API namespace does
 not exist on 25.10 or earlier.
 
 Image versions are datestamped and the registry keeps only the most recent few,

@@ -2,7 +2,7 @@
 page_title: "truenas_container Resource - terraform-provider-truenas"
 subcategory: "Virtualization"
 description: |-
-  Manages an LXC container on TrueNAS SCALE. Requires TrueNAS 26.0 or newer.
+  Manages an LXC container on TrueNAS SCALE. Requires TrueNAS 27.0 or newer.
 ---
 
 # truenas_container (Resource)
@@ -10,7 +10,7 @@ description: |-
 Manages an LXC container: the image it is built from, its init process, its
 capability policy and its user-namespace ID mapping.
 
-~> **Requires TrueNAS 26.0 or newer.** The `container` API namespace does not
+~> **Requires TrueNAS 27.0 or newer.** The `container` API namespace does not
 exist on 25.10 or earlier. Against an older server every operation fails with a
 diagnostic naming the required version rather than an opaque method-not-found.
 
@@ -169,7 +169,7 @@ snapshots anywhere in the pool, and any holds on them. If you need that, remove
 those objects deliberately rather than as a side effect of tearing down
 Terraform-managed infrastructure.
 
-`container.delete` changed shape during the 26.0 cycle: 26.0-BETA.1 takes the
+`container.delete` changed shape during the 27.0 cycle: 26.0-BETA.1 takes the
 container ID alone and returns directly, while later builds accept an options
 argument (`force`, `recursive`) and run the removal as a job. The provider sends
 the newer form and falls back to the older one when the server rejects the extra

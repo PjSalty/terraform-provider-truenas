@@ -12,7 +12,7 @@ import (
 
 // JSON-RPC method namespace for LXC containers: container.{...}.
 //
-// The whole namespace is new in TrueNAS 26.0. On 25.10 and older it does
+// The whole namespace is new in TrueNAS 27.0. On 25.10 and older it does
 // not exist, so every call here answers method-not-found. That is
 // translated into a message naming the required version rather than left
 // as a bare -32601, which names only the method and points nowhere near
@@ -32,7 +32,7 @@ func errContainerUnsupported(err error, what string) error {
 	if !isMethodUnknown(err) {
 		return err
 	}
-	return fmt.Errorf("%s: containers require TrueNAS 26.0 or newer. "+
+	return fmt.Errorf("%s: containers require TrueNAS 27.0 or newer. "+
 		"This server has no container namespace, so the truenas_container "+
 		"resource cannot be used against it (%w)", what, err)
 }
@@ -123,7 +123,7 @@ func (c *Client) UpdateContainer(ctx context.Context, id int, req *types.Contain
 // datasets, snapshots, clones elsewhere in the pool, holds), so callers
 // pass it explicitly rather than getting it by default.
 //
-// container.delete changed shape during the 26.0 cycle. 26.0-BETA.1 takes
+// container.delete changed shape during the 27.0 cycle. 26.0-BETA.1 takes
 // the id alone and returns directly; later builds take a second options
 // argument and run as a job. The newer form is tried first, and a server
 // that rejects the extra argument gets the older one. Argument arity is

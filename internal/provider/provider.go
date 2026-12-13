@@ -25,7 +25,7 @@ var _ provider.Provider = &TrueNASProvider{}
 // returns an error and exercise the error-handling branch.
 //
 // v2.0 ships JSON-RPC over WebSocket only, REST was retired ahead of
-// SCALE 26 (which removes REST entirely from the upstream API). The
+// TrueNAS 27 (which removes REST entirely from the upstream API). The
 // constructor takes a ctx for the dial+auth handshake; the lifetime
 // of the resulting *wsclient.Client is independent of that ctx.
 var newClientFn = wsclient.NewWithAPIVersion

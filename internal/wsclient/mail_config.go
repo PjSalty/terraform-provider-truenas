@@ -37,6 +37,12 @@ func (c *Client) GetMailConfig(ctx context.Context) (*types.MailConfig, error) {
 func (c *Client) UpdateMailConfig(ctx context.Context, req *types.MailConfigUpdateRequest) (*types.MailConfig, error) {
 	tflog.Trace(ctx, "UpdateMailConfig (ws) start")
 
+	if req.ValidateCertificate != nil {
+		if err := c.require27(ctx, "validate_certificate"); err != nil {
+			return nil, err
+		}
+	}
+
 	result, err := c.Call(ctx, "mail.update",
 		[]interface{}{req}, CallOptions{})
 	if err != nil {

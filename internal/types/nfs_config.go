@@ -21,7 +21,8 @@ type NFSConfigUpdateRequest struct {
 	Protocols    []string `json:"protocols,omitempty"`
 	V4Krb        *bool    `json:"v4_krb,omitempty"`
 	V4Domain     *string  `json:"v4_domain,omitempty"`
-	BindIP       []string `json:"bindip,omitempty"`
+	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
+	BindIP       []string `json:"bindip,omitzero"`
 	MountdPort   *int     `json:"mountd_port,omitempty"`
 	RpcstatdPort *int     `json:"rpcstatd_port,omitempty"`
 	RpclockdPort *int     `json:"rpclockd_port,omitempty"`

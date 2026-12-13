@@ -15,12 +15,12 @@ but lacks the APIs behind `nvmet_*`, `truenas_directory_services`, the
 v1.10.x provider line there if you need those. The provider needs to be
 configured with a base URL and an API key before it can be used.
 
-Some resources need **TrueNAS 26.0 or newer**, because the API namespaces
+Some resources need **TrueNAS 27.0 or newer**, because the API namespaces
 behind them do not exist before it. Against an older server they fail with
 a diagnostic naming the required version rather than an opaque
 method-not-found:
 
-| Requires 26.0 | What it manages |
+| Requires 27.0 | What it manages |
 |---|---|
 | `truenas_container` | LXC containers |
 | `truenas_container_device` | devices attached to a container |
@@ -28,10 +28,12 @@ method-not-found:
 | `truenas_container_images` (data source) | images a container can be built from |
 | `truenas_share_webshare` | WebShare shares |
 
-Individual 26.0 arguments on otherwise-supported resources are called out
+Individual 27.0 arguments on otherwise-supported resources are called out
 in that resource's own documentation, and are only sent to a server that
 has them: `truenas_smb_config.search_protocols`, `truenas_user.webshare`,
-`truenas_pool.force_topology`, and the `ISCSI_DISK` device type on
+`truenas_pool.force_topology`, `truenas_mail_config.validate_certificate`,
+`truenas_nvmet_host.description`, `truenas_system_advanced.nvidia`,
+`truenas_vm.video_model`, and the `ISCSI_DISK` device type on
 `truenas_vm_device`.
 
 Use the navigation to the left to read about the available resources and
@@ -71,7 +73,7 @@ the handshake succeeds the connection is authenticated for the
 lifetime of the client.
 
 ~> **TrueNAS 27 removes the legacy call.** `auth.login_with_api_key`
-is deprecated in TrueNAS 26 and removed in 27, and its replacement
+is gone in TrueNAS 27, and its replacement
 requires the account username alongside the key. Set `username` (or
 `TRUENAS_USERNAME`) to the account the API key belongs to before
 upgrading to TrueNAS 27; on 25.04 and later both paths work. On

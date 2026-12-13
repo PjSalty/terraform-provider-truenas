@@ -48,10 +48,11 @@ type NetworkInterfaceCreateRequest struct {
 // NetworkInterfaceUpdateRequest is the PUT /interface/id/{id_} payload.
 // Mirrors the create request; all fields are optional for partial updates.
 type NetworkInterfaceUpdateRequest struct {
-	Description         *string                 `json:"description,omitempty"`
-	IPv4DHCP            *bool                   `json:"ipv4_dhcp,omitempty"`
-	IPv6Auto            *bool                   `json:"ipv6_auto,omitempty"`
-	Aliases             []NetworkInterfaceAlias `json:"aliases,omitempty"`
+	Description *string `json:"description,omitempty"`
+	IPv4DHCP    *bool   `json:"ipv4_dhcp,omitempty"`
+	IPv6Auto    *bool   `json:"ipv6_auto,omitempty"`
+	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
+	Aliases             []NetworkInterfaceAlias `json:"aliases,omitzero"`
 	MTU                 *int                    `json:"mtu,omitempty"`
 	BridgeMembers       []string                `json:"bridge_members,omitempty"`
 	LagProtocol         *string                 `json:"lag_protocol,omitempty"`

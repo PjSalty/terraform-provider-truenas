@@ -15,6 +15,7 @@ type ISCSIInitiatorCreateRequest struct {
 
 // ISCSIInitiatorUpdateRequest represents the request to update an iSCSI initiator.
 type ISCSIInitiatorUpdateRequest struct {
-	Initiators []string `json:"initiators,omitempty"`
+	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
+	Initiators []string `json:"initiators,omitzero"`
 	Comment    string   `json:"comment,omitempty"`
 }

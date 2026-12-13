@@ -176,7 +176,7 @@ tidy:
 ##            TrueNAS API version removes. Read-only; clones the upstream
 ##            API definitions to a temp dir. Needs network, no TrueNAS.
 ##            This is the check that service.start/service.stop needed:
-##            they were removed in 26.0 and nothing noticed, because a
+##            they were removed in 27.0 and nothing noticed, because a
 ##            removal is only visible against upstream's definitions.
 api-drift:
 	./scripts/api-drift.sh

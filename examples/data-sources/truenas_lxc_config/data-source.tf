@@ -1,4 +1,4 @@
-# LXC containers are introduced in TrueNAS 26.0. Against 25.10 or older
+# LXC containers are introduced in TrueNAS 27.0. Against 25.10 or older
 # this data source errors: the lxc namespace does not exist there.
 data "truenas_lxc_config" "current" {}
 

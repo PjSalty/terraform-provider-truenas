@@ -29,6 +29,9 @@ resource "truenas_vm" "example" {
   autostart        = true
   time             = "LOCAL"
   shutdown_timeout = 90
+
+  # TrueNAS 27.0 or newer.
+  # video_model = "VIRTIO"
 }
 ```
 
@@ -49,6 +52,7 @@ The following arguments are supported:
 * `hide_from_msr` - (Optional) Hide the KVM hypervisor from MSR-based discovery (for GPU passthrough). Default: `false`.
 * `ensure_display_device` - (Optional) Ensure the VM always has a display device attached. Default: `true`.
 * `time` - (Optional) VM clock source: LOCAL or UTC. Valid values: `LOCAL`, `UTC`. Default: `LOCAL`.
+* `video_model` - (Optional) Video adapter shown to the guest. Valid values: `QXL`, `VGA`, `VIRTIO`. TrueNAS defaults to `VGA`. Requires TrueNAS 27.0 or newer; null on an older server.
 * `shutdown_timeout` - (Optional) Seconds to wait for the VM to cleanly shut down before forcing power off (5-300). Default: `90`.
 * `arch_type` - (Optional) Guest architecture (nullable; system chooses default when unset).
 * `machine_type` - (Optional) Guest machine type (nullable; system chooses default when unset).

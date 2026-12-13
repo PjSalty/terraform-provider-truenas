@@ -2,7 +2,7 @@
 page_title: "truenas_container_device Resource - terraform-provider-truenas"
 subcategory: "Virtualization"
 description: |-
-  Manages a device attached to an LXC container on TrueNAS SCALE. Requires TrueNAS 26.0 or newer.
+  Manages a device attached to an LXC container on TrueNAS SCALE. Requires TrueNAS 27.0 or newer.
 ---
 
 # truenas_container_device (Resource)
@@ -10,7 +10,7 @@ description: |-
 Attaches one device to a container: a bind-mounted host path, a GPU, a virtual
 network interface, or a passed-through USB device.
 
-~> **Requires TrueNAS 26.0 or newer.** The `container.device` API namespace does
+~> **Requires TrueNAS 27.0 or newer.** The `container.device` API namespace does
 not exist on 25.10 or earlier. Against an older server every operation fails
 with a diagnostic naming the required version rather than an opaque
 method-not-found.

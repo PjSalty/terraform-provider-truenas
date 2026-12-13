@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -37,16 +38,17 @@ type MailConfigResource struct {
 
 // MailConfigResourceModel describes the resource data model.
 type MailConfigResourceModel struct {
-	ID             types.String   `tfsdk:"id"`
-	FromEmail      types.String   `tfsdk:"fromemail"`
-	FromName       types.String   `tfsdk:"fromname"`
-	OutgoingServer types.String   `tfsdk:"outgoingserver"`
-	Port           types.Int64    `tfsdk:"port"`
-	Security       types.String   `tfsdk:"security"`
-	SMTP           types.Bool     `tfsdk:"smtp"`
-	User           types.String   `tfsdk:"user"`
-	Pass           types.String   `tfsdk:"pass"`
-	Timeouts       timeouts.Value `tfsdk:"timeouts"`
+	ID                  types.String   `tfsdk:"id"`
+	FromEmail           types.String   `tfsdk:"fromemail"`
+	FromName            types.String   `tfsdk:"fromname"`
+	OutgoingServer      types.String   `tfsdk:"outgoingserver"`
+	Port                types.Int64    `tfsdk:"port"`
+	Security            types.String   `tfsdk:"security"`
+	SMTP                types.Bool     `tfsdk:"smtp"`
+	User                types.String   `tfsdk:"user"`
+	Pass                types.String   `tfsdk:"pass"`
+	ValidateCertificate types.Bool     `tfsdk:"validate_certificate"`
+	Timeouts            timeouts.Value `tfsdk:"timeouts"`
 }
 
 func NewMailConfigResource() resource.Resource {
@@ -138,6 +140,15 @@ func (r *MailConfigResource) Schema(ctx context.Context, _ resource.SchemaReques
 				Default:     stringdefault.StaticString(""),
 				Validators: []validator.String{
 					stringvalidator.LengthAtMost(1024),
+				},
+			},
+			"validate_certificate": schema.BoolAttribute{
+				Description: "Check the certificate of the SMTP server. Requires TrueNAS 27.0 or newer; " +
+					"null on an older server, which always checks it.",
+				Optional: true,
+				Computed: true,
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
 		},
@@ -273,15 +284,23 @@ func (r *MailConfigResource) Delete(ctx context.Context, req resource.DeleteRequ
 	user := ""
 	pass := ""
 
+	// Known only on a server that has the setting.
+	var validateCertificate *bool
+	if !state.ValidateCertificate.IsNull() {
+		on := true
+		validateCertificate = &on
+	}
+
 	// fromemail is not reset because the API rejects empty values
 	_, err := r.client.UpdateMailConfig(ctx, &truenas.MailConfigUpdateRequest{
-		FromName:       &fromname,
-		OutgoingServer: &outgoingserver,
-		Port:           &port,
-		Security:       &security,
-		SMTP:           &smtp,
-		User:           &user,
-		Pass:           &pass,
+		FromName:            &fromname,
+		OutgoingServer:      &outgoingserver,
+		Port:                &port,
+		Security:            &security,
+		SMTP:                &smtp,
+		User:                &user,
+		Pass:                &pass,
+		ValidateCertificate: validateCertificate,
 	})
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -334,6 +353,9 @@ func (r *MailConfigResource) buildUpdateRequest(plan *MailConfigResourceModel) *
 		v := plan.Pass.ValueString()
 		updateReq.Pass = &v
 	}
+	if !plan.ValidateCertificate.IsUnknown() {
+		updateReq.ValidateCertificate = plan.ValidateCertificate.ValueBoolPointer()
+	}
 
 	return updateReq
 }
@@ -352,4 +374,5 @@ func (r *MailConfigResource) mapResponseToModel(config *truenas.MailConfig, mode
 		model.User = types.StringValue("")
 	}
 	model.Pass = types.StringValue(config.Pass)
+	model.ValidateCertificate = types.BoolPointerValue(config.ValidateCertificate)
 }

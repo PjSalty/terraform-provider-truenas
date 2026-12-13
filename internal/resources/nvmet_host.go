@@ -37,6 +37,7 @@ type NVMetHostResource struct {
 type NVMetHostResourceModel struct {
 	ID            types.String   `tfsdk:"id"`
 	Hostnqn       types.String   `tfsdk:"hostnqn"`
+	Description   types.String   `tfsdk:"description"`
 	DhchapKey     types.String   `tfsdk:"dhchap_key"`
 	DhchapCtrlKey types.String   `tfsdk:"dhchap_ctrl_key"`
 	DhchapDhgroup types.String   `tfsdk:"dhchap_dhgroup"`
@@ -96,6 +97,14 @@ func (r *NVMetHostResource) Schema(ctx context.Context, _ resource.SchemaRequest
 					stringvalidator.OneOf("2048-BIT", "3072-BIT", "4096-BIT", "6144-BIT", "8192-BIT"),
 				},
 			},
+			"description": schema.StringAttribute{
+				Description: "Description of the host. Requires TrueNAS 27.0 or newer; null on an older server.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
 			"dhchap_hash": schema.StringAttribute{
 				Description: "HMAC hash used for CHAP (SHA-256, SHA-384, SHA-512).",
 				Optional:    true,
@@ -141,6 +150,9 @@ func (r *NVMetHostResource) Create(ctx context.Context, req resource.CreateReque
 
 	createReq := &truenas.NVMetHostCreateRequest{
 		Hostnqn: plan.Hostnqn.ValueString(),
+	}
+	if !plan.Description.IsUnknown() {
+		createReq.Description = plan.Description.ValueStringPointer()
 	}
 	if !plan.DhchapKey.IsNull() && !plan.DhchapKey.IsUnknown() {
 		v := plan.DhchapKey.ValueString()
@@ -246,6 +258,9 @@ func (r *NVMetHostResource) Update(ctx context.Context, req resource.UpdateReque
 	if !plan.Hostnqn.IsNull() && !plan.Hostnqn.IsUnknown() {
 		v := plan.Hostnqn.ValueString()
 		updateReq.Hostnqn = &v
+	}
+	if !plan.Description.IsUnknown() {
+		updateReq.Description = plan.Description.ValueStringPointer()
 	}
 	if !plan.DhchapKey.IsNull() && !plan.DhchapKey.IsUnknown() {
 		v := plan.DhchapKey.ValueString()
@@ -373,6 +388,7 @@ func (r *NVMetHostResource) ImportState(ctx context.Context, req resource.Import
 func (r *NVMetHostResource) mapResponseToModel(host *truenas.NVMetHost, model *NVMetHostResourceModel) {
 	model.ID = types.StringValue(strconv.Itoa(host.ID))
 	model.Hostnqn = types.StringValue(host.Hostnqn)
+	model.Description = types.StringPointerValue(host.Description)
 	if host.DhchapKey != nil {
 		model.DhchapKey = types.StringValue(*host.DhchapKey)
 	} else {

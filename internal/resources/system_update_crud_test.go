@@ -454,15 +454,15 @@ func TestPoolResource_Create_rejectsRemovedEncryptionKey(t *testing.T) {
 	resp := &resource.CreateResponse{State: primedStateV2(t, ctx, sch)}
 	r.Create(ctx, resource.CreateRequest{Plan: plan}, resp)
 	if !resp.Diagnostics.HasError() {
-		t.Fatal("a 26.0-removed encryption key was forwarded to middleware")
+		t.Fatal("a 27.0-removed encryption key was forwarded to middleware")
 	}
 	if !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "algorithm") {
 		t.Errorf("diagnostic should name the offending key: %s", resp.Diagnostics.Errors()[0].Detail())
 	}
 }
 
-// force_topology is new in TrueNAS 26.0 and is only sent when explicitly
-// set: the field does not exist before 26.0 and those models reject unknown
+// force_topology is new in TrueNAS 27.0 and is only sent when explicitly
+// set: the field does not exist before 27.0 and those models reject unknown
 // keys, so an unset attribute must emit nothing rather than a default false.
 func TestPoolResource_forceTopologyOnlySentWhenSet(t *testing.T) {
 	ctx := context.Background()

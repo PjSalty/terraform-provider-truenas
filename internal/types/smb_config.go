@@ -10,7 +10,7 @@ const (
 
 // SMBDialect records which protocol key a given TrueNAS speaks.
 //
-// TrueNAS 26.0 replaced the boolean enable_smb1 with the tri-state
+// TrueNAS 27.0 replaced the boolean enable_smb1 with the tri-state
 // minimum_protocol. Both sides are strict: the models are
 // ConfigDict(extra="forbid", strict=True), so sending the wrong key is a
 // hard ValidationError, not an ignored field. That cuts both ways, and
@@ -24,7 +24,7 @@ const (
 	SMBDialectUnknown SMBDialect = iota
 	// SMBDialectEnableSMB1 is TrueNAS 25.10 and older.
 	SMBDialectEnableSMB1
-	// SMBDialectMinimumProtocol is TrueNAS 26.0 and newer.
+	// SMBDialectMinimumProtocol is TrueNAS 27.0 and newer.
 	SMBDialectMinimumProtocol
 )
 
@@ -47,7 +47,7 @@ type SMBConfig struct {
 	EnableSMB1      *bool   `json:"enable_smb1"`
 	MinimumProtocol *string `json:"minimum_protocol"`
 
-	// SearchProtocols is new in TrueNAS 26.0 (macOS Spotlight). A pointer
+	// SearchProtocols is new in TrueNAS 27.0 (macOS Spotlight). A pointer
 	// so "this server has no such field" stays distinct from "the server
 	// returned an empty list", which is its default.
 	SearchProtocols *[]string `json:"search_protocols"`
@@ -77,6 +77,6 @@ type SMBConfigUpdateRequest struct {
 
 	// SearchProtocols is json:"-" for the same reason as MinimumProtocol:
 	// this struct is not the wire body, and the key must not reach a
-	// pre-26.0 server whose model forbids unknown fields.
+	// pre-27.0 server whose model forbids unknown fields.
 	SearchProtocols *[]string `json:"-"`
 }
