@@ -117,6 +117,15 @@ func TestRedactMessage(t *testing.T) {
 		{"PASSWORD=hunter2", redactedPlaceholder},
 		{"api_key 'abc' not allowed", redactedPlaceholder},
 		{"unrelated error here", "unrelated error here"},
+		// The name of a password rule is no secret. Everything else still is.
+		{"update.min_password_length: must be at least 8", "update.min_password_length: must be at least 8"},
+		{"update.password_complexity_ruleset: not a valid set", "update.password_complexity_ruleset: not a valid set"},
+		{"Password history and password age are off", "Password history and password age are off"},
+		{"password_history_length is 3, password is hunter2", "password_history_length is 3, " + redactedPlaceholder},
+		{"it requires password lengths of at least 15", "it requires password lengths of at least 15"},
+		{"wrong password agent007", "wrong " + redactedPlaceholder},
+		{"wrong password length1", "wrong " + redactedPlaceholder},
+		{"max_password_age: 7, password_hash: $6$abc", "max_password_age: 7, " + redactedPlaceholder},
 	}
 	for _, tt := range cases {
 		t.Run(tt.in, func(t *testing.T) {

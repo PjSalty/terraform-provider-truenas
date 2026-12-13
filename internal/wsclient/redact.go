@@ -64,6 +64,12 @@ var sensitiveKeyFragments = []string{
 	// tracked separately.
 }
 
+// passwordRule matches the names of the password rules of truenas_system_security
+// and the way TrueNAS writes about them. They say how a password has to look
+// and hold none, and without them an error could not say which rule is wrong.
+// The word has to end there: "password agent007" is not about an age.
+var passwordRule = regexp.MustCompile(`password[ _](?:age|complexity|history|lengths?)(?:[^a-z0-9]|$)`)
+
 // redactedPlaceholder is what replaces a sensitive value.
 const redactedPlaceholder = "[REDACTED]"
 
@@ -172,7 +178,9 @@ func redactMessage(msg string) string {
 	for _, re := range messageRedactRegexps {
 		msg = re.ReplaceAllString(msg, "${1}"+redactedPlaceholder+"${3}")
 	}
-	low := strings.ToLower(msg)
+	low := passwordRule.ReplaceAllStringFunc(strings.ToLower(msg), func(rule string) string {
+		return strings.Repeat("-", len(rule))
+	})
 	for _, frag := range sensitiveKeyFragments {
 		if !strings.Contains(low, frag) {
 			continue
