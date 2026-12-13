@@ -164,6 +164,7 @@ func resourceConstructors() []func() resource.Resource {
 		NewSSHConfigResource,
 		NewStaticRouteResource,
 		NewSystemDatasetResource,
+		NewDockerConfigResource,
 		NewSystemSecurityResource,
 		NewSystemUpdateResource,
 		NewTunableResource,

@@ -69,6 +69,7 @@ var singletonsByDesign = map[string]bool{
 	// Singleton: the replication configuration always exists.
 	"replication_config.go": true,
 	// Singleton: the S3 configuration always exists.
+	"docker_config.go":   true, // one row that always exists
 	"system_security.go": true, // one row that always exists
 	"s3_config.go":       true,
 	"systemdataset.go":   true,
