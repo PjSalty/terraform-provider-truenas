@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -181,9 +183,116 @@ func TestReconnectIfNeeded_authFailure(t *testing.T) {
 	c.lifetime, c.lifetimeCancel = context.WithCancel(context.Background())
 
 	err := c.reconnectIfNeeded(ctx)
-	if err == nil {
-		t.Fatal("expected reconnect to fail on auth, got nil")
+	if !errors.Is(err, ErrConnectionLost) || !strings.Contains(err.Error(), "invalid API key") {
+		t.Errorf("err = %v, want ErrConnectionLost with the reason", err)
 	}
+	// A conn without a login must not pass for a healthy one.
+	waitForDrop(t, c)
+}
+
+// TestCall_reconnectsIdleConnection: TrueNAS 25.10 closes a connection after 60
+// quiet seconds. The next call must work, also one that is never retried, and
+// must run once.
+func TestCall_reconnectsIdleConnection(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	created := atomic.Int64{}
+	ts := NewTestServer(t, func(context.Context, string, []interface{}) (interface{}, *RPCError) {
+		return created.Add(1), nil
+	})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts.CloseConnection()
+	waitForDrop(t, c)
+
+	if _, err := c.Call(ctx, "pool.dataset.create", nil, CallOptions{}); err != nil {
+		t.Errorf("a create on a connection that was closed while idle: %v", err)
+	}
+	if n := created.Load(); n != 1 {
+		t.Errorf("the create ran %d times, want 1", n)
+	}
+}
+
+// TestCall_waitsForLogin: while one caller reconnects, the others must not send
+// anything on the new conn before its login is done.
+func TestCall_waitsForLogin(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	var c *Client
+	logins, early := atomic.Int64{}, atomic.Int64{}
+	second := make(chan error, 1)
+	create := func() error {
+		_, err := c.Call(ctx, "pool.dataset.create", nil, CallOptions{})
+		return err
+	}
+	ts := NewTestServerWithOptions(t, func(_ context.Context, method string, _ []interface{}) (interface{}, *RPCError) {
+		if method == "auth.login_with_api_key" && logins.Add(1) == 2 {
+			go func() { second <- create() }()
+			time.Sleep(100 * time.Millisecond)
+			c.pendingMu.Lock()
+			early.Store(int64(len(c.pending)) - 1) // 1 is the login
+			c.pendingMu.Unlock()
+		}
+		return true, nil
+	}, TestServerOptions{SkipAuth: true})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts.CloseConnection()
+	waitForDrop(t, c)
+
+	if err := create(); err != nil {
+		t.Errorf("first call: %v", err)
+	}
+	if err := <-second; err != nil {
+		t.Errorf("second call: %v", err)
+	}
+	if n := early.Load(); n != 0 {
+		t.Errorf("%d calls were sent before the login was done", n)
+	}
+	if n := logins.Load(); n != 2 {
+		t.Errorf("%d logins, want 2: one at the start and one for both calls", n)
+	}
+}
+
+// TestRecvLoop_replacedConn: the end of a conn that was already replaced is no
+// reason to fail the calls on its successor.
+func TestRecvLoop_replacedConn(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	started, release := make(chan struct{}), make(chan struct{})
+	ts := NewTestServer(t, func(context.Context, string, []interface{}) (interface{}, *RPCError) {
+		close(started)
+		<-release
+		return "ok", nil
+	})
+	c, err := ts.NewClient(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := c.conn
+	ended := make(chan struct{})
+	if err := c.dial(ctx, "ws"+strings.TrimPrefix(ts.URL(), "http")+"/api/current"); err != nil {
+		t.Fatal(err)
+	}
+	go func() {
+		defer close(ended)
+		<-started
+		_ = old.CloseNow()
+		c.recvLoop(ctx, old) // returns at once, as the loop dial started does
+		close(release)
+	}()
+
+	if _, err := c.Call(ctx, "pool.dataset.create", nil, CallOptions{}); err != nil {
+		t.Errorf("a call on the new conn: %v", err)
+	}
+	<-ended
 }
 
 // TestReconnectIfNeeded_dialDeadlineExceeded covers the ctx-error

@@ -76,6 +76,18 @@ func (c *Client) Call(ctx context.Context, method string, params []interface{}, 
 			}
 		}
 
+		// TrueNAS 25.10 closes a connection that is quiet for 60 seconds.
+		// Nothing of this attempt has been sent yet, so dialing first is
+		// safe for every method, also for one that must not run twice.
+		//
+		// disableReconnect suppresses this for the login call issued from
+		// inside reconnectIfNeeded, which would deadlock on reconnectMu.
+		if !opts.disableReconnect {
+			if err := c.reconnectIfNeeded(ctx); err != nil {
+				return nil, err
+			}
+		}
+
 		result, err := c.callOnce(logCtx, method, params, timeout)
 		if err == nil {
 			return result, nil
@@ -83,23 +95,10 @@ func (c *Client) Call(ctx context.Context, method string, params []interface{}, 
 		lastErr = err
 
 		// Only ErrConnectionLost is retried; well-formed RPCErrors and
-		// context cancellation surface immediately. Before retrying,
-		// trigger a reconnect so the next callOnce dials a fresh
-		// transport rather than re-using a dead conn.
-		//
-		// The disableReconnect escape hatch suppresses this branch for
-		// the auth-handshake call issued from inside reconnectIfNeeded:
-		// re-entering reconnect from there would deadlock on the
-		// package-level reconnectMu. The auth call surfaces the
-		// connection-lost error to its caller (reconnectIfNeeded),
-		// which loops on its own dial-retry budget instead.
-		if errors.Is(err, ErrConnectionLost) && !opts.disableReconnect {
-			if rerr := c.reconnectIfNeeded(ctx); rerr != nil {
-				return nil, rerr
-			}
-			continue
+		// context cancellation surface immediately.
+		if !errors.Is(err, ErrConnectionLost) {
+			return nil, err
 		}
-		return nil, err
 	}
 	return nil, lastErr
 }

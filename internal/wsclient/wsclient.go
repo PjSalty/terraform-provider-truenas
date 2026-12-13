@@ -90,7 +90,7 @@ type CallOptions struct {
 	// when called from inside reconnectIfNeeded so a transport drop
 	// during the auth handshake surfaces immediately rather than
 	// recursively re-entering the reconnect path (which would deadlock
-	// on the package-level reconnectMu).
+	// on reconnectMu).
 	disableReconnect bool
 }
 
@@ -119,6 +119,10 @@ type Client struct {
 	// Access only with connMu held.
 	conn   *websocket.Conn
 	connMu sync.Mutex
+
+	// reconnectMu is held from dialing a replacement conn until its login
+	// is done, so one caller reconnects and the others wait for it.
+	reconnectMu sync.Mutex
 
 	// nextID is a monotonic counter for JSON-RPC request IDs. Atomic
 	// because Call() is concurrent.

@@ -102,11 +102,16 @@ func (c *Client) recvLoop(ctx context.Context, conn *websocket.Conn) {
 			// clear, c.conn still references the (closed) conn and
 			// reconnectIfNeeded reports it healthy on entry.
 			c.connMu.Lock()
-			if c.conn == conn {
+			current := c.conn == conn
+			if current {
 				c.conn = nil
 			}
 			c.connMu.Unlock()
-			c.failPending(fmt.Errorf("%w: %w", ErrConnectionLost, err))
+			// The calls that wait now belong to the conn that replaced
+			// this one, if there is one.
+			if current {
+				c.failPending(fmt.Errorf("%w: %w", ErrConnectionLost, err))
+			}
 			return
 		}
 

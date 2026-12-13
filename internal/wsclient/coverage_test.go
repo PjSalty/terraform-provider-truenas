@@ -128,16 +128,8 @@ func TestCall_clientClosedDuringCall(t *testing.T) {
 	}
 }
 
-// TestCall_retryAfterReconnect covers the attempt > 0 path in Call.
-// The server's first response triggers ErrConnectionLost (via close),
-// then the call retries against a fresh server and succeeds. We use
-// SetHandler to flip the response shape mid-test.
-//
-// In practice retry-on-disconnect requires the wsclient to redial,
-// which is reconnect.go territory. For Phase 0 we exercise the
-// retry-loop control flow via callOnce returning ErrConnectionLost
-// directly: register a Call against a Client whose conn is nil at
-// the second attempt, the loop exits with the wrapped error.
+// TestCall_retryControlFlow: a call without a conn fails with
+// ErrConnectionLost when TrueNAS cannot be reached.
 func TestCall_retryControlFlow(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -151,82 +143,46 @@ func TestCall_retryControlFlow(t *testing.T) {
 		RetryPolicy:    RetryPolicy{MaxAttempts: 3, BaseDelay: 1 * time.Millisecond, MaxDelay: 5 * time.Millisecond},
 	}
 	c.lifetime, c.lifetimeCancel = context.WithCancel(context.Background())
-	// First callOnce returns ErrConnectionLost (nil conn). Call's retry
-	// path invokes reconnectIfNeeded against an unreachable URL; that
-	// also returns ErrConnectionLost, which Call surfaces as the final
-	// error.
+	// The conn is nil, so Call runs reconnectIfNeeded against an
+	// unreachable URL; that returns ErrConnectionLost, which Call surfaces.
 	_, err := c.Call(ctx, "system.info", nil, CallOptions{Read: true, Idempotent: true})
 	if !errors.Is(err, ErrConnectionLost) {
 		t.Errorf("expected ErrConnectionLost, got %v", err)
 	}
 }
 
-// TestCall_retrySucceedsAfterReconnect covers the attempt > 0 retry
-// path: first callOnce fails, reconnectIfNeeded succeeds (test server
-// stays up), second callOnce runs and succeeds. Exercises the
-// tflog retry log + sleepCtx-returns-nil branch.
-func TestCall_retrySucceedsAfterReconnect(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	ts := NewTestServer(t, func(ctx context.Context, method string, params []interface{}) (interface{}, *RPCError) {
-		return "ok", nil
-	})
-	c, err := ts.NewClient(ctx)
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	c.SetRetryPolicy(RetryPolicy{MaxAttempts: 3, BaseDelay: 1 * time.Millisecond, MaxDelay: 5 * time.Millisecond})
-
-	// Force the first attempt to fail by nilling out the conn. Call's
-	// retry path then calls reconnectIfNeeded which redials the live
-	// test server. Second attempt succeeds.
-	c.connMu.Lock()
-	c.conn = nil
-	c.connMu.Unlock()
-
-	result, err := c.Call(ctx, "system.info", nil, CallOptions{Read: true, Idempotent: true})
-	if err != nil {
-		t.Fatalf("expected retry to succeed, got %v", err)
-	}
-	if string(result) != `"ok"` {
-		t.Errorf("expected ok result, got %s", string(result))
-	}
-}
-
-// TestCall_retryBackoffCtxCanceled covers the ctx.Canceled return
-// from sleepCtx INSIDE the outer Call retry loop (call.go:74-76).
-// First callOnce fails with ErrConnectionLost, reconnectIfNeeded
-// succeeds, but the outer loop's BaseDelay is large enough that the
-// test goroutine can cancel ctx before sleepCtx wakes.
+// TestCall_retryBackoffCtxCanceled covers the ctx.Canceled return from
+// sleepCtx in Call's retry loop: the server drops the first attempt, and the
+// caller gives up during the wait before the second.
 func TestCall_retryBackoffCtxCanceled(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	ts := NewTestServer(t, func(ctx context.Context, method string, params []interface{}) (interface{}, *RPCError) {
-		return "ok", nil
+	var ts *TestServer
+	calls := atomic.Int64{}
+	ts = NewTestServer(t, func(ctx context.Context, _ string, _ []interface{}) (interface{}, *RPCError) {
+		calls.Add(1)
+		go ts.CloseConnection()
+		<-ctx.Done()
+		return nil, nil
 	})
 	c, err := ts.NewClient(ctx)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	c.SetRetryPolicy(RetryPolicy{MaxAttempts: 5, BaseDelay: 500 * time.Millisecond, MaxDelay: 500 * time.Millisecond})
-
-	// Force first attempt to fail, reconnect succeeds, then we sit in
-	// the BaseDelay sleep. callCtx canceled during the sleep returns
-	// ctx.Err from the outer loop's sleepCtx branch.
-	c.connMu.Lock()
-	c.conn = nil
-	c.connMu.Unlock()
+	c.SetRetryPolicy(RetryPolicy{MaxAttempts: 5, BaseDelay: time.Minute, MaxDelay: time.Minute})
 
 	callCtx, callCancel := context.WithCancel(ctx)
 	go func() {
-		time.Sleep(50 * time.Millisecond)
+		waitForDrop(t, c)
 		callCancel()
 	}()
 	_, err = c.Call(callCtx, "system.info", nil, CallOptions{Read: true, Idempotent: true})
-	if err == nil {
-		t.Error("expected error, got nil")
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("expected context.Canceled, got %v", err)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("the server saw %d calls, want 1", n)
 	}
 }
 
