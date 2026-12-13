@@ -63,7 +63,7 @@ func TestAccApp_basic(t *testing.T) {
 				ResourceName:            resourceName,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"values", "catalog_app", "train", "remove_images", "remove_ix_volumes", "state"},
+				ImportStateVerifyIgnore: []string{"state"},
 			},
 		},
 	})
@@ -209,8 +209,7 @@ func TestAccApp_customCompose(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
-					"values", "catalog_app", "train",
-					"remove_images", "remove_ix_volumes", "custom_compose", "state",
+					"custom_compose", "state",
 				},
 			},
 			// exactly-one-of rejections, plan-time only, nothing

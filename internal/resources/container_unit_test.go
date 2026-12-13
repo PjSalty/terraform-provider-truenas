@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
@@ -313,70 +312,6 @@ func TestContainerResource_ValidateConfig(t *testing.T) {
 	}
 }
 
-// image lives only on the upstream CREATE model, so an imported container
-// has none in state. Without the ModifyPlan carve-out, Required +
-// RequiresReplace turns that into destroy-and-recreate on the first apply
-// after an import.
-func TestContainerResource_importedContainerIsNotReplaced(t *testing.T) {
-	ctx := context.Background()
-	r := &ContainerResource{}
-	sch := schemaOf(t, ctx, r)
-
-	withImage := map[string]tftypes.Value{"id": str("3"), "name": str("web")}
-	plan := planFromValues(t, ctx, sch, withImage)
-	// State as it looks straight after import: everything read back except
-	// image, which nothing can report.
-	state := stateFromValues(t, ctx, sch, map[string]tftypes.Value{"id": str("3"), "name": str("web")})
-
-	// uuid is the control: unlike image and pool it IS on the upstream
-	// entry, so an imported container has it in state and a change to it
-	// must still replace.
-	resp := &resource.ModifyPlanResponse{
-		Plan:            plan,
-		RequiresReplace: []path.Path{path.Root("image"), path.Root("pool"), path.Root("uuid")},
-	}
-	r.ModifyPlan(ctx, resource.ModifyPlanRequest{Plan: plan, State: state}, resp)
-
-	for _, p := range resp.RequiresReplace {
-		if p.Equal(path.Root("image")) || p.Equal(path.Root("pool")) {
-			t.Errorf("an imported container would be destroyed and recreated on its first apply (%s)", p)
-		}
-	}
-	var keptUUID bool
-	for _, p := range resp.RequiresReplace {
-		if p.Equal(path.Root("uuid")) {
-			keptUUID = true
-		}
-	}
-	if !keptUUID {
-		t.Error("the carve-out dropped a replace reason it has no business touching")
-	}
-}
-
-// With an image already in state, a change to it must still replace.
-func TestContainerResource_createOnlyChangeStillReplaces(t *testing.T) {
-	ctx := context.Background()
-	r := &ContainerResource{}
-	sch := schemaOf(t, ctx, r)
-
-	vals := map[string]tftypes.Value{
-		"id": str("3"), "name": str("web"), "pool": str("tank"),
-		"image": tftypes.NewValue(tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-			"name": tftypes.String, "version": tftypes.String,
-		}}, map[string]tftypes.Value{
-			"name": tftypes.NewValue(tftypes.String, "alpine"), "version": tftypes.NewValue(tftypes.String, "v1"),
-		}),
-	}
-	plan := planFromValues(t, ctx, sch, vals)
-	state := stateFromValues(t, ctx, sch, vals)
-
-	resp := &resource.ModifyPlanResponse{Plan: plan, RequiresReplace: []path.Path{path.Root("image"), path.Root("pool")}}
-	r.ModifyPlan(ctx, resource.ModifyPlanRequest{Plan: plan, State: state}, resp)
-	if len(resp.RequiresReplace) != 2 {
-		t.Errorf("a real image or pool change stopped forcing a replace: %v", resp.RequiresReplace)
-	}
-}
-
 // A destroy plan and a create plan both have a null side; ModifyPlan must
 // not try to read the missing one.
 func TestContainerResource_ModifyPlanNullSides(t *testing.T) {
@@ -600,15 +535,6 @@ func TestContainerResource_undecodableInputStops(t *testing.T) {
 		t.Error("ValidateConfig accepted a config it could not decode")
 	}
 
-	mResp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: sch.Schema, Raw: bogus}}
-	r.ModifyPlan(ctx, resource.ModifyPlanRequest{
-		Plan:  tfsdk.Plan{Schema: sch.Schema, Raw: bogus},
-		State: tfsdk.State{Schema: sch.Schema, Raw: bogus},
-	}, mResp)
-	if !mResp.Diagnostics.HasError() {
-		t.Error("ModifyPlan accepted a plan it could not decode")
-	}
-
 	cResp := &resource.CreateResponse{}
 	r.Create(ctx, resource.CreateRequest{Plan: tfsdk.Plan{Schema: sch.Schema, Raw: bogus}}, cResp)
 	if !cResp.Diagnostics.HasError() {
@@ -786,21 +712,6 @@ func TestContainerResource_runningStatusRoundTrips(t *testing.T) {
 	}
 	if got, _ := attrs["domain_state"].(types.String); got.ValueString() != "running" {
 		t.Errorf("status.domain_state = %v", attrs["domain_state"])
-	}
-}
-
-func TestContainerImageUnset(t *testing.T) {
-	if !containerImageUnset(types.ObjectNull(containerImageAttrTypes)) {
-		t.Error("a null image object was treated as set")
-	}
-	if !containerImageUnset(types.ObjectUnknown(containerImageAttrTypes)) {
-		t.Error("an unknown image object was treated as set")
-	}
-	if !containerImageUnset(containerImageObject("", "v1")) {
-		t.Error("an image with no name was treated as set")
-	}
-	if containerImageUnset(containerImageObject("alpine", "v1")) {
-		t.Error("a real image was treated as unset")
 	}
 }
 

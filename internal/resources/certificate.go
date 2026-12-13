@@ -20,10 +20,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/customtypes"
 	"github.com/PjSalty/terraform-provider-truenas/internal/planhelpers"
@@ -85,6 +83,18 @@ func (r *CertificateResource) Metadata(_ context.Context, req resource.MetadataR
 	resp.TypeName = req.ProviderTypeName + "_certificate"
 }
 
+const certificateTypeChangedDesc = "replaces the certificate when create_type changes, except from " +
+	"CERTIFICATE_CREATE_CSR to CERTIFICATE_CREATE_IMPORTED_CSR, which `csr` decides"
+
+// certificateTypeChanged replaces the certificate for another create_type.
+// TrueNAS does not say whether a signing request was generated or brought
+// along, so an import records every one as generated. Whether the configured
+// request is the one TrueNAS has is decided by csr, which replaces on its own.
+func certificateTypeChanged(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	resp.RequiresReplace = req.StateValue.ValueString() != "CERTIFICATE_CREATE_CSR" ||
+		req.PlanValue.ValueString() != "CERTIFICATE_CREATE_IMPORTED_CSR"
+}
+
 func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{Blocks: map[string]schema.Block{"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})}, Description: "Manages a TLS certificate on TrueNAS SCALE. " +
 		"ACME issuance and CSR signing can be slow; raise `create` in the `timeouts` block if it times out.",
@@ -115,7 +125,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 					),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.RequiresReplaceIf(certificateTypeChanged, certificateTypeChangedDesc, certificateTypeChangedDesc),
 				},
 			},
 			"certificate": schema.StringAttribute{
@@ -143,7 +153,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 				Sensitive:   true,
 				PlanModifiers: []planmodifier.String{
 					planmodifiers.PEMEquivalent(),
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"key_type": schema.StringAttribute{
@@ -306,6 +316,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					planmodifiers.PEMEquivalent(),
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
@@ -319,7 +330,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 					"ACME provider's terms of service.",
 				Optional: true,
 				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"csr_id": schema.Int64Attribute{
@@ -331,7 +342,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 					int64validator.AtLeast(1),
 				},
 				PlanModifiers: []planmodifier.Int64{
-					int64planmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"acme_directory_uri": schema.StringAttribute{
@@ -348,7 +359,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 					stringvalidator.LengthAtLeast(1),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"renew_days": schema.Int64Attribute{
@@ -376,7 +387,7 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 					mapvalidator.SizeAtLeast(1),
 				},
 				PlanModifiers: []planmodifier.Map{
-					mapplanmodifier.RequiresReplace(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"dn": schema.StringAttribute{
@@ -648,10 +659,8 @@ func (r *CertificateResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	// Preserve the privatekey from state since the API masks it
-	privatekey := state.Privatekey
+	// privatekey keeps its planned value, because the API masks it.
 	resp.Diagnostics.Append(r.mapResponseToModel(ctx, cert, &plan)...)
-	plan.Privatekey = privatekey
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)

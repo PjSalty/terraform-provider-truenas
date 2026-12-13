@@ -41,9 +41,6 @@ func TestAccZvol_basic(t *testing.T) {
 				ResourceName:      resourceName,
 				ImportState:       true,
 				ImportStateVerify: true,
-				// volsize and volblocksize come from the dataset response which doesn't
-				// map them directly into the zvol model; skip in import verification.
-				ImportStateVerifyIgnore: []string{"volsize", "volblocksize"},
 			},
 		},
 	})

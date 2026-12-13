@@ -66,6 +66,29 @@ The plan shows each of these as a change. Before, the apply failed with
 
 ### Fixed
 
+- **Importing a resource and applying its configuration could destroy it.**
+  TrueNAS does not report every argument a resource was created with. The
+  import left those empty, and setting them in the configuration planned a
+  replacement. The first apply now saves them and keeps the resource. With an
+  older release, do not apply a plan that says an imported resource must be
+  replaced. This affected:
+  - `truenas_pool`: a configuration with `topology_json`, `force_topology` or
+    `encryption_options_json`, or with any other argument that differs from the
+    imported state. A replacement destroys all data in the pool.
+  - `truenas_app`: every app from the catalog. The import now reads
+    `catalog_app` and `train`, and naming the installed `version` keeps the app.
+    Leaving out `train` keeps the train of an existing app.
+  - `truenas_certificate`: every certificate with a `privatekey`, and those from
+    ACME.
+  - `truenas_container`: every container. The documentation said that it was
+    kept, and it was not. The import now reads `pool` as well.
+- `truenas_pool`: changing `encryption`, `deduplication`, `checksum` or
+  `allow_duplicate_serials` no longer fails with an unknown value after the
+  apply. TrueNAS uses them only when it creates a pool, and the plan now says
+  so. `force_topology` no longer replaces the pool, and a plan that does replace
+  it warns that all data in the pool is destroyed.
+- `truenas_container`: leaving out `pool` no longer fails with an unknown value
+  after the apply.
 - A create, update or delete no longer fails with "websocket connection lost"
   after a quiet minute. TrueNAS 25.10 closes a connection that is idle for 60
   seconds, for example while Terraform waits for another provider. The provider

@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -20,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/planhelpers"
+	"github.com/PjSalty/terraform-provider-truenas/internal/planmodifiers"
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
@@ -108,13 +111,15 @@ func (r *PoolResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 					"`data` key with a list of vdev definitions (e.g. " +
 					`{"data":[{"type":"MIRROR","disks":["sda","sdb"]}]}` + "). " +
 					"May also contain cache, log, spares, special, and dedup keys. " +
-					"Required on create; ignored after import since the API does " +
-					"not round-trip the original request form.",
+					"Required on create. TrueNAS does not report it, so after an import the " +
+					"configured value is saved without a check and the pool stays as it is. " +
+					"Changing a saved value forces a new pool, which destroys all data in it.",
 				Optional: true,
 				Computed: true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 					stringplanmodifier.UseStateForUnknown(),
+					planmodifiers.JSONEquivalent(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"encryption": schema.BoolAttribute{
@@ -125,27 +130,26 @@ func (r *PoolResource) Schema(ctx context.Context, _ resource.SchemaRequest, res
 					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
-			// New in TrueNAS 27.0. Create-only, like the other pool
-			// topology inputs, hence RequiresReplace.
+			// New in TrueNAS 27.0. It only skips a check while the pool is
+			// created, so changing it later is no reason to replace the pool.
 			"force_topology": schema.BoolAttribute{
 				Description: "Bypass topology policy validation, allowing data vdevs that differ in " +
 					"type or width from the rest of the pool. Requires TrueNAS 27.0 or newer; it is " +
-					"only sent when set, so leaving it unset is safe on any version. Changing it " +
-					"forces a new pool.",
+					"only sent when set, so leaving it unset is safe on any version. Only used " +
+					"when the pool is created.",
 				Optional: true,
-				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
-				},
 			},
 			"encryption_options_json": schema.StringAttribute{
 				Description: "Optional encryption options as a raw JSON object " +
 					"(generate_key, passphrase, key, pbkdf2iters). " +
 					"`algorithm` is accepted only on TrueNAS 25.10 and older; it was removed in 27.0. " +
 					"On 27.0 and newer `pbkdf2iters` must be at least 1300000. " +
-					"Keys are validated against the connected server before the pool is created.",
+					"Keys are validated against the connected server before the pool is created. " +
+					"Changing a saved value forces a new pool, which destroys all data in it.",
 				Optional: true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					planmodifiers.JSONEquivalent(),
+					planmodifiers.RequiresReplaceIfChanged(),
 				},
 			},
 			"deduplication": schema.StringAttribute{
@@ -340,9 +344,8 @@ func (r *PoolResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	tflog.Trace(ctx, "Update Pool start")
 
-	// The pool resource has RequiresReplace on all mutable fields, so Update
-	// is effectively a no-op, Terraform will destroy+recreate on change.
-	// We still need to carry forward the planned state.
+	// Nothing is sent: every argument is used only when the pool is created.
+	// The new values are saved, and ModifyPlan has warned about them.
 	var plan PoolResourceModel
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
@@ -352,6 +355,22 @@ func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	ctx, cancel := planhelpers.WithUpdateTimeout(ctx, plan.Timeouts, &resp.Diagnostics)
 	defer cancel()
+
+	id, err := strconv.Atoi(plan.ID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid ID", fmt.Sprintf("Could not parse pool ID: %s", err))
+		return
+	}
+	pool, err := r.client.GetPool(ctx, id)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error Reading Pool",
+			fmt.Sprintf("Could not read pool %d: %s", id, err),
+		)
+		return
+	}
+	r.mapResponseToModel(pool, &plan)
+
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
 	tflog.Trace(ctx, "Update Pool success")
@@ -397,12 +416,66 @@ func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	tflog.Trace(ctx, "Delete Pool success")
 }
 
-// ModifyPlan emits a plan-time Warning whenever the plan would
-// destroy this resource, so operators see the destructive intent
-// before running apply. Non-blocking (use destroy_protection for
-// the blocking rail). See internal/planhelpers/destroy_warning.go.
+// poolCreateOnly are the arguments TrueNAS uses only when it creates a pool.
+// The value says whether a change replaces the pool, as the schema has it.
+var poolCreateOnly = []struct {
+	name     string
+	replaces bool
+}{
+	{"topology_json", true},
+	{"encryption", false},
+	{"encryption_options_json", true},
+	{"force_topology", false},
+	{"deduplication", false},
+	{"checksum", false},
+	{"allow_duplicate_serials", false},
+}
+
+// ModifyPlan warns when the plan destroys the pool, on its own or to replace
+// it, and when it changes an argument that has no effect on an existing pool.
 func (r *PoolResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	planhelpers.WarnOnDestroy(ctx, req, resp, "truenas_pool")
+	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
+		return
+	}
+
+	values := func(arg string) (before, after attr.Value) {
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(arg), &before)...)
+		resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(arg), &after)...)
+		return before, after
+	}
+	var destroys, unused []string
+	name, newName := values("name")
+	if !newName.Equal(name) {
+		destroys = append(destroys, "name")
+	}
+	for _, arg := range poolCreateOnly {
+		before, after := values(arg.name)
+		switch {
+		case arg.replaces && planmodifiers.Changed(before, after):
+			destroys = append(destroys, arg.name)
+		case !after.Equal(before):
+			unused = append(unused, arg.name)
+		}
+	}
+
+	switch {
+	case len(destroys) > 0:
+		resp.Diagnostics.AddWarning(
+			fmt.Sprintf("Plan will DESTROY the pool %s and all data in it", name),
+			fmt.Sprintf("Changing %s replaces the pool: TrueNAS destroys it with every dataset, "+
+				"snapshot and share on it, and creates an empty one. To keep the pool, restore the "+
+				"previous value. Setting `destroy_protection = true` on the provider blocks the destroy.",
+				strings.Join(destroys, ", ")),
+		)
+	case len(unused) > 0:
+		resp.Diagnostics.AddWarning(
+			fmt.Sprintf("The pool %s stays as it is", name),
+			fmt.Sprintf("TrueNAS uses %s only when it creates a pool. The new value is saved in the "+
+				"Terraform state, and the provider does not check whether it matches the pool.",
+				strings.Join(unused, ", ")),
+		)
+	}
 }
 
 func (r *PoolResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
