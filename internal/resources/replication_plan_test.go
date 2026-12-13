@@ -107,6 +107,12 @@ func (p resourcePlanner) plan(ctx context.Context, t *testing.T, prior, config, 
 	for _, d := range resp.Diagnostics {
 		t.Fatalf("unexpected diagnostic: [%s] %s: %s", d.Severity, d.Summary, d.Detail)
 	}
+	return p.planned(t, resp)
+}
+
+// planned returns the planned attributes of an answer.
+func (p resourcePlanner) planned(t *testing.T, resp *tfprotov6.PlanResourceChangeResponse) map[string]tftypes.Value {
+	t.Helper()
 	planned, err := resp.PlannedState.Unmarshal(p.typ)
 	if err != nil {
 		t.Fatalf("unmarshal planned state: %v", err)

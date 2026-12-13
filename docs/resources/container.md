@@ -53,8 +53,8 @@ resource "truenas_container" "web" {
 * `pool` - (Optional) Pool hosting the container's root filesystem. Unset uses
   the `preferred_pool` from `truenas_lxc_config`. Validated against
   `container.pool_choices` before the image pull starts, so a bad pool fails
-  immediately rather than minutes into the job. Changing this forces a new
-  container.
+  immediately rather than minutes into the job. Naming another pool than the one
+  the container is on forces a new container.
 * `uuid` - (Optional) Container UUID used by libvirt. Generated when unset.
   Changing this forces a new container.
 * `description` - (Optional) Free-text description.

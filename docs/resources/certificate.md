@@ -164,7 +164,7 @@ terraform import truenas_certificate.example 1
 TrueNAS does not return the private key or the ACME arguments (`tos`, `csr_id`,
 `acme_directory_uri` and `dns_mapping`). After an import, the first apply saves
 them from your configuration and keeps the certificate. A later change to one of
-them replaces it.
+them replaces it, and taking one out of the configuration keeps it.
 
 An imported signing request is recorded as `CERTIFICATE_CREATE_CSR`. A
 configuration with `CERTIFICATE_CREATE_IMPORTED_CSR` and the same `csr` keeps it.

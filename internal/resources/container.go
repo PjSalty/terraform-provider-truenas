@@ -259,12 +259,12 @@ func (r *ContainerResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			},
 			// Create-only upstream: pool is excluded from the update model.
 			"pool": schema.StringAttribute{
-				Description: "Pool hosting the container's root filesystem. Empty uses the pool from truenas_lxc_config. Changing this forces a new container.",
+				Description: "Pool hosting the container's root filesystem. Empty uses the pool from truenas_lxc_config. Naming another pool than the one the container is on forces a new container.",
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
-					planmodifiers.RequiresReplaceIfChanged(),
+					stringplanmodifier.RequiresReplaceIf(containerPoolChanged, containerPoolChangedDesc, containerPoolChangedDesc),
 				},
 			},
 			// Create-only upstream: image is excluded from the update model.
@@ -390,6 +390,24 @@ func (r *ContainerResource) ValidateConfig(ctx context.Context, req resource.Val
 				fmt.Sprintf("slice must be between 1 and 999, got %d. Omit it to have TrueNAS pick an unused one.", v))
 		}
 	}
+}
+
+const containerPoolChangedDesc = "replaces the container when pool is not the one it is on"
+
+// containerPoolChanged replaces the container for another pool than the one
+// its dataset is on. The pool in state can be empty, which is the preferred
+// pool at the time the container was created.
+func containerPoolChanged(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	var dataset types.String
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("dataset"), &dataset)...)
+	resp.RequiresReplace = planmodifiers.Changed(types.StringValue(containerPool(dataset.ValueString())), req.PlanValue)
+}
+
+// containerPool is the pool of a container, which TrueNAS reports only as the
+// first part of its dataset.
+func containerPool(dataset string) string {
+	pool, _, _ := strings.Cut(dataset, "/")
+	return pool
 }
 
 // ModifyPlan warns when the plan destroys the container.
@@ -591,11 +609,9 @@ func (r *ContainerResource) mapResponseToModel(ctx context.Context, c *truenas.C
 	model.Time = types.StringValue(c.Time)
 	model.ShutdownTimeout = types.Int64Value(int64(c.ShutdownTimeout))
 	model.Dataset = types.StringValue(c.Dataset)
-	// TrueNAS reports the pool only as the first part of the dataset. A value
-	// that is there stays, because an empty one means the preferred pool.
+	// A value that is there stays, because an empty one means the preferred pool.
 	if model.Pool.IsNull() || model.Pool.IsUnknown() {
-		pool, _, _ := strings.Cut(c.Dataset, "/")
-		model.Pool = types.StringValue(pool)
+		model.Pool = types.StringValue(containerPool(c.Dataset))
 	}
 	model.Init = types.StringValue(c.Init)
 	model.InitDir = containerStr(c.InitDir)

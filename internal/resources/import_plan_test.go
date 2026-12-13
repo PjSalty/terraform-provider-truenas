@@ -68,6 +68,11 @@ func TestPoolPlan_replace(t *testing.T) {
 		},
 		{name: "imported, only the name", prior: imported},
 		{
+			name: "imported, without a topology", prior: imported,
+			config: map[string]tftypes.Value{"checksum": tfString("SHA256")},
+			warns:  "uses checksum only", quiet: "topology_json",
+		},
+		{
 			name: "created, another checksum", prior: created,
 			config: map[string]tftypes.Value{
 				"topology_json": tfString(mirror), "encryption_options_json": tfString(`{"passphrase":"a"}`), "checksum": tfString("ON"),
@@ -106,9 +111,16 @@ func TestPoolPlan_replace(t *testing.T) {
 			ctx := context.Background()
 			config := map[string]tftypes.Value{"name": tfString("tank")}
 			maps.Copy(config, tc.config)
-			resp := newResourcePlanner(ctx, t, "truenas_pool").respond(ctx, t, tc.prior, config, nil)
+			p := newResourcePlanner(ctx, t, "truenas_pool")
+			// Terraform proposes the prior value where a computed argument is
+			// not configured, and null where that has none.
+			resp := p.respond(ctx, t, tc.prior, config, nil)
 			if got := replaced(resp); !slices.Equal(got, tc.want) {
 				t.Errorf("replaced by %v, want %v", got, tc.want)
+			}
+			// An update cannot find out an unknown topology.
+			if len(tc.want) == 0 && !p.planned(t, resp)["topology_json"].IsKnown() {
+				t.Error("topology_json is planned as unknown")
 			}
 			for _, d := range resp.Diagnostics {
 				if d.Severity != tfprotov6.DiagnosticSeverityWarning {
@@ -227,9 +239,12 @@ func TestContainerPlan_afterImport(t *testing.T) {
 		{name: "unchanged", stateImage: image("13"), statePool: "tank", pool: "tank"},
 		{name: "another image", stateImage: image("12"), statePool: "tank", pool: "tank", want: []string{"image"}},
 		{name: "another pool", stateImage: image("13"), statePool: "tank", pool: "fast", want: []string{"pool"}},
+		{name: "the preferred pool by name", stateImage: image("13"), statePool: "", pool: "tank"},
+		{name: "another pool than the preferred one", stateImage: image("13"), statePool: "", pool: "fast", want: []string{"pool"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			prior := map[string]tftypes.Value{"id": tfString("1"), "name": tfString("web"), "pool": tfString(tc.statePool)}
+			prior := map[string]tftypes.Value{"id": tfString("1"), "name": tfString("web"), "pool": tfString(tc.statePool),
+				"dataset": tfString("tank/.truenas_containers/containers/web")}
 			if tc.stateImage.Type() != nil {
 				prior["image"] = tc.stateImage
 			}
