@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# scripts/acc.sh, the canonical local acceptance test runner.
+# scripts/acc.sh, the canonical acceptance test runner.
 #
 # Runs the test pipeline in the order an operator wants to see them
 # fail in: cheap checks first, then live-VM checks. Each stage exits
@@ -15,15 +15,15 @@
 #   5. Static invariants (all internal/provider/*invariant*_test.go)
 #   6. Full acceptance suite against the test TrueNAS (TF_ACC=1)
 #
-# The 6-stage layout mirrors what major-provider CI workflows run
-# against their test environments, but locally so the operator owns
-# the test pace and the test VM.
+# It runs against whatever TRUENAS_URL names: your own test box, or a
+# throwaway VM from scripts/testbox-vm.sh, as the Acceptance workflow does.
 #
 # Usage:
 #   ./scripts/acc.sh                  # all stages
 #   ./scripts/acc.sh --skip-acc       # stages 1-5 only (cheap; ~5min)
 #   ./scripts/acc.sh --acc-only       # stage 6 only (assume rest is green)
 #   ./scripts/acc.sh --resource NAME  # stage 6 limited to TestAcc${NAME}*
+#   ./scripts/acc.sh --shard 0/6      # stage 6 limited to every 6th test, from the first
 
 set -euo pipefail
 
@@ -37,12 +37,14 @@ source "${SCRIPT_DIR}/lib/_env.sh"
 SKIP_ACC=0
 ACC_ONLY=0
 RESOURCE=""
+SHARD=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-acc) SKIP_ACC=1; shift ;;
     --acc-only) ACC_ONLY=1; shift ;;
     --resource) RESOURCE="$2"; shift 2 ;;
     --resource=*) RESOURCE="${1#--resource=}"; shift ;;
+    --shard) SHARD="$2"; shift 2 ;;
     -h|--help)
       sed -n '3,/^$/p' "$0" | sed 's/^# \?//'
       exit 0 ;;
@@ -163,6 +165,20 @@ fi
 ACCEPTANCE_ARGS=(
   -v -count=1 -timeout 240m -race -p 1
 )
+
+# A shard is only safe on an appliance of its own: see the singletons above.
+if [ -n "${SHARD}" ]; then
+  [[ "${SHARD}" =~ ^([0-9]+)/([1-9][0-9]*)$ ]] || acc_die "--shard wants INDEX/COUNT, got '${SHARD}'"
+  shard_index=${BASH_REMATCH[1]}
+  shard_count=${BASH_REMATCH[2]}
+  [ "${shard_index}" -lt "${shard_count}" ] || acc_die "--shard ${SHARD}: the index starts at 0"
+  shard_list="$(go test -list '^TestAcc' ./internal/resources/ ./internal/datasources/ ./internal/provider/)"
+  RESOURCE="$(grep '^TestAcc' <<<"${shard_list}" | sort -u \
+    | awk -v n="${shard_count}" -v i="${shard_index}" '(NR - 1) % n == i { sub(/^TestAcc/, ""); print }' \
+    | paste -sd'|' -)"
+  [ -n "${RESOURCE}" ] || acc_die "--shard ${SHARD} selects no test"
+  RESOURCE="(${RESOURCE})\$"
+fi
 
 if [ -n "${RESOURCE}" ]; then
   ACCEPTANCE_ARGS+=( -run "TestAcc${RESOURCE}" )

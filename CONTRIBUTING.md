@@ -134,6 +134,9 @@ TF_ACC=1 go test -v -run TestAccDatasetResource_basic ./internal/provider/
 **CRITICAL**: Never run acceptance tests against a production TrueNAS.
 Use a dedicated expendable test VM only.
 
+No test VM at hand? On Linux with KVM, `scripts/testbox-vm.sh` builds a
+throwaway one, see [`scripts/README.md`](scripts/README.md#a-throwaway-test-box).
+
 Every new resource must have the full acceptance-test triad:
 
 - `TestAcc<Res>Resource_basic`, happy path create/read/import/destroy
