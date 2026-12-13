@@ -33,7 +33,7 @@ func TestSystemSecurityResource_requests(t *testing.T) {
 				"password_complexity_ruleset": strSet("UPPER", "LOWER"), "min_password_length": num(15), "password_history_length": num(5),
 			},
 			`{"enable_fips":true,"enable_gpos_stig":true,"max_password_age":60,"min_password_age":1,"min_password_length":15,` +
-				`"password_complexity_ruleset":["LOWER","UPPER"],"password_history_length":5}`,
+				`"password_complexity_ruleset":{"$set":["LOWER","UPPER"]},"password_history_length":5}`,
 		},
 		"zero and empty remove a rule": {
 			map[string]tftypes.Value{
@@ -41,7 +41,7 @@ func TestSystemSecurityResource_requests(t *testing.T) {
 				"min_password_length": num(0), "password_history_length": num(0),
 			},
 			`{"max_password_age":null,"min_password_age":null,"min_password_length":null,` +
-				`"password_complexity_ruleset":[],"password_history_length":null}`,
+				`"password_complexity_ruleset":{"$set":[]},"password_history_length":null}`,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

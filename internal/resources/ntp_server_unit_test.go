@@ -16,7 +16,8 @@ import (
 
 // timeServer stands in for the time servers and the security settings of a
 // TrueNAS. It refuses what the real one refuses: a key its version does not
-// know, and deleting the last server with NTS while the settings require it.
+// know, a plain list for a set, and deleting the last server with NTS while the
+// settings require it.
 type timeServer struct {
 	version  string
 	ntp      map[string]interface{} // nil once deleted
@@ -35,7 +36,7 @@ func newTimeServer(version string) *timeServer {
 		},
 		security: map[string]interface{}{
 			"id": 1, "enable_fips": false, "enable_gpos_stig": false, "min_password_age": nil,
-			"max_password_age": nil, "password_complexity_ruleset": nil, "min_password_length": nil,
+			"max_password_age": nil, "password_complexity_ruleset": map[string]interface{}{"$set": []interface{}{}}, "min_password_length": nil,
 			"password_history_length": nil,
 		},
 	}
@@ -57,6 +58,11 @@ func (s *timeServer) handle(_ context.Context, method string, params []interface
 		for key, value := range body {
 			if _, known := record[key]; !known && key != "force" {
 				return &wsclient.RPCError{Code: wsclient.CodeMethodCallError, Message: "[EINVAL] " + key + ": Extra inputs are not permitted"}
+			}
+			if _, isSet := record[key].(map[string]interface{}); isSet {
+				if _, ok := value.(map[string]interface{}); !ok {
+					return &wsclient.RPCError{Code: wsclient.CodeMethodCallError, Message: "[EINVAL] " + key + ": Input should be a valid set"}
+				}
 			}
 			if key != "force" {
 				record[key] = value
