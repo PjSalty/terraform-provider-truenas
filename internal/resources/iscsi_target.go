@@ -21,8 +21,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-
 	"github.com/PjSalty/terraform-provider-truenas/internal/planhelpers"
 	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
@@ -183,14 +181,10 @@ func (r *ISCSITargetResource) Schema(ctx context.Context, _ resource.SchemaReque
 							},
 						},
 						"auth": schema.Int64Attribute{
-							Description: "Auth group ID (0 for none).",
+							Description: "Auth group ID. Leave it out for none.",
 							Optional:    true,
-							Computed:    true,
 							Validators: []validator.Int64{
 								int64validator.AtLeast(0),
-							},
-							PlanModifiers: []planmodifier.Int64{
-								int64planmodifier.UseStateForUnknown(),
 							},
 						},
 					},

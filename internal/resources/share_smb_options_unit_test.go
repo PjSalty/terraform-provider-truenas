@@ -422,8 +422,9 @@ func TestSMBOptions_unknownElementStopsTheWrite(t *testing.T) {
 				"vuid":                  tftypes.NewValue(tftypes.String, nil),
 			}),
 		}
-		st := stateFromValues(t, ctx, sch, vals)
 		plan := planFromValues(t, ctx, sch, vals)
+		vals["options"] = tftypes.NewValue(optsType, nil) // options are sent only when they change
+		st := stateFromValues(t, ctx, sch, vals)
 
 		cResp := &resource.CreateResponse{State: st}
 		r.Create(ctx, resource.CreateRequest{Plan: plan}, cResp)

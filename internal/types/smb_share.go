@@ -52,6 +52,26 @@ type SMBShareOptions struct {
 
 	// TIMEMACHINE_SHARE and LEGACY_SHARE.
 	VUID *string `json:"vuid,omitempty"`
+
+	SMBLegacyOptions
+}
+
+// SMBLegacyOptions are the settings only a LEGACY_SHARE has. They are not
+// arguments of the resource. TrueNAS replaces options as a whole on an update
+// and sets what is missing to its default, so they are read and sent back.
+type SMBLegacyOptions struct {
+	RecycleBin    *bool   `json:"recyclebin,omitempty"`
+	PathSuffix    *string `json:"path_suffix,omitempty"`
+	GuestOK       *bool   `json:"guestok,omitempty"`
+	Streams       *bool   `json:"streams,omitempty"`
+	DurableHandle *bool   `json:"durablehandle,omitempty"`
+	ShadowCopy    *bool   `json:"shadowcopy,omitempty"`
+	FSRVP         *bool   `json:"fsrvp,omitempty"`
+	Home          *bool   `json:"home,omitempty"`
+	ACL           *bool   `json:"acl,omitempty"`
+	AFP           *bool   `json:"afp,omitempty"`
+	TimeMachine   *bool   `json:"timemachine,omitempty"`
+	AuxSMBConf    *string `json:"auxsmbconf,omitempty"`
 }
 
 // SMBShareCreateRequest represents the request to create an SMB share.

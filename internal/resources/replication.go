@@ -143,6 +143,10 @@ func replicationScheduleObjectType() types.ObjectType {
 	}}
 }
 
+func isTimeOfDay() validator.String {
+	return stringvalidator.RegexMatches(timeOfDay, "must be a 24-hour time written as HH:MM, such as 09:30")
+}
+
 // replicationScheduleAttribute is the schema of schedule and
 // restrict_schedule. TrueNAS holds either a schedule or null, and a nested
 // object that is read back when unset has no way to say null, so the
@@ -164,7 +168,7 @@ func replicationScheduleAttribute(description string) schema.ListNestedAttribute
 			},
 		}
 	}
-	isTime := stringvalidator.RegexMatches(timeOfDay, "must be a 24-hour time written as HH:MM, such as 09:30")
+	isTime := isTimeOfDay()
 	return schema.ListNestedAttribute{
 		Description: description,
 		Optional:    true,

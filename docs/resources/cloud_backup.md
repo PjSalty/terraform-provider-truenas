@@ -10,8 +10,9 @@ description: |-
 Manages a cloud backup (restic) task on TrueNAS SCALE.
 
 Creating or changing a task opens the restic repository, so the credential and
-the password have to work at that moment. TrueNAS creates the bucket and the
-repository if they do not exist. Destroying the resource keeps both.
+the password have to work at that moment. TrueNAS creates the repository if it
+does not exist, and the bucket too where it can, as with S3. Destroying the
+resource keeps both.
 
 Managed attributes map directly to the TrueNAS SCALE API. Changes are applied
 via the JSON-RPC endpoint on the target system; mutations that cannot be

@@ -6,7 +6,8 @@ import (
 )
 
 // TimeSchedule is a cron schedule with a daily time window: the shape of
-// replication.schedule and replication.restrict_schedule. TrueNAS has a
+// replication.schedule, replication.restrict_schedule and the schedule of a
+// snapshot task. TrueNAS has a
 // default for every field, so an empty one is left out of a request.
 type TimeSchedule struct {
 	Minute string `json:"minute,omitempty"`

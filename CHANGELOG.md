@@ -50,6 +50,9 @@ outside Terraform is removed the same way.
   run on, the address ranges of their networks, and registry mirrors, and can
   move the apps to another pool. Only settings that differ are sent, because
   most of them restart docker.
+- `truenas_snapshot_task` resource and data source: `schedule_begin` and
+  `schedule_end`, the time of day between which snapshots are taken. An existing
+  task keeps its window.
 - Settings that are new in TrueNAS 27.0. On an older server, setting one is an
   error that names the required version, and leaving it out reads back as null.
   - `truenas_mail_config`: `validate_certificate`, whether to check the
@@ -159,6 +162,26 @@ outside Terraform is removed the same way.
   from the address.
 - `truenas_nvmet_namespace`: leaving out `filesize` for a file that exists
   failed on TrueNAS 27.0, which fills in the size.
+- **An update could reset settings that the provider does not manage.** TrueNAS
+  replaces some groups of settings as a whole, and what the request leaves out
+  goes back to its default. This affected:
+  - `truenas_share_smb` with `purpose = "LEGACY_SHARE"`, which shares from before
+    TrueNAS 25.10 have. Any change, even of the comment, switched off guest
+    access, the recycle bin and home shares, and emptied the auxiliary
+    parameters. They now stay as they are.
+  - `truenas_snapshot_task`: any change removed the time window of the task.
+- `truenas_share_smb`: changing `purpose` failed with "Extra inputs are not
+  permitted", because the options of the old purpose were sent along. Options
+  without a `purpose` were refused as well, and now mean `DEFAULT_SHARE`.
+- `truenas_iscsi_target`: a group that no longer uses CHAP kept the number in
+  `auth`, and TrueNAS then refused to delete that `truenas_iscsi_auth`.
+- `truenas_vm_device`: a `password`, `serial` or `mac` of only digits was sent as
+  a number and refused.
+- An error now names the argument that TrueNAS refuses, also when the text after
+  it is hidden because it may hold a secret. Before, it read
+  "cloud_backup_create.[REDACTED]".
+- An error from TrueNAS with more than one secret in it could show the first of
+  them, and one with certain letters, such as "Ⱥ", could crash the provider.
 - `truenas_ups_config`: destroying a configuration without a driver and port,
   such as one in `SLAVE` mode, no longer fails with "This field is required".
   The mode and remote host stay as they are and the destroy shows a warning.

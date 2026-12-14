@@ -1,12 +1,19 @@
 package provider
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+
+	"github.com/PjSalty/terraform-provider-truenas/internal/types"
+	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
 // TestAccShareSMBResource_options covers the purpose-specific options block.
@@ -190,6 +197,142 @@ resource "truenas_share_smb" "tm" {
 					// vuid belongs to this purpose and is server-assigned.
 					resource.TestCheckResourceAttrSet("truenas_share_smb.tm", "options.vuid"),
 				),
+			},
+		},
+	})
+}
+
+func testAccSMBShareWithPurpose(name, arguments string) string {
+	return fmt.Sprintf(`
+resource "truenas_dataset" "test" {
+  pool = "test"
+  name = %[1]q
+}
+
+resource "truenas_share_smb" "test" {
+  path = truenas_dataset.test.mount_point
+  name = %[1]q
+%[2]s
+}
+`, name, arguments)
+}
+
+// Every purpose takes other options. The ones that both have stay, such as the
+// list of hosts; the others must not be sent along.
+func TestAccShareSMBResource_purposeChanged(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	const share = "truenas_share_smb.test"
+	name := randomName("acctestpurpose")
+	inPlace := []plancheck.PlanCheck{plancheck.ExpectResourceAction(share, plancheck.ResourceActionUpdate)}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				// Without a purpose, the options are those of DEFAULT_SHARE.
+				Config: testAccSMBShareWithPurpose(name, `  options = { hostsallow = ["10.0.0.0/8"] }`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckResourceAttr(share, "purpose", "DEFAULT_SHARE"),
+			},
+			{
+				Config: testAccSMBShareWithPurpose(name, `  purpose = "PRIVATE_DATASETS_SHARE"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             inPlace,
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(share, "options.hostsallow.0", "10.0.0.0/8"),
+					resource.TestCheckResourceAttr(share, "options.auto_quota", "0"),
+				),
+			},
+			{
+				Config: testAccSMBShareWithPurpose(name, `  purpose = "TIME_LOCKED_SHARE"
+  options = { grace_period = 120 }`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             inPlace,
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(share, "options.hostsallow.0", "10.0.0.0/8"),
+					resource.TestCheckResourceAttr(share, "options.grace_period", "120"),
+					resource.TestCheckNoResourceAttr(share, "options.auto_quota"),
+				),
+			},
+		},
+	})
+}
+
+// The settings that only a LEGACY_SHARE has are not arguments. An update must
+// leave them as they are.
+func TestAccShareSMBResource_legacySettingsStay(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	const share = "truenas_share_smb.test"
+	name := randomName("acctestlegacy")
+	withShare := func(use func(context.Context, *wsclient.Client, int) error) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			c, err := testAccClient()
+			if err != nil {
+				return err
+			}
+			id, err := strconv.Atoi(s.RootModule().Resources[share].Primary.ID)
+			if err != nil {
+				return err
+			}
+			ctx, cancel := testAccCtx()
+			defer cancel()
+			return use(ctx, c, id)
+		}
+	}
+	settingsStay := withShare(func(ctx context.Context, c *wsclient.Client, id int) error {
+		got, err := c.GetSMBShare(ctx, id)
+		if err != nil {
+			return err
+		}
+		if o := got.Options; o.RecycleBin == nil || !*o.RecycleBin || o.ShadowCopy == nil || *o.ShadowCopy {
+			return errors.New("the update reset recyclebin or shadowcopy")
+		}
+		return nil
+	})
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSMBShareWithPurpose(name, `  purpose = "LEGACY_SHARE"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: withShare(func(ctx context.Context, c *wsclient.Client, id int) error {
+					on, off := true, false
+					_, err := c.UpdateSMBShare(ctx, id, &types.SMBShareUpdateRequest{
+						Purpose: "LEGACY_SHARE",
+						Options: &types.SMBShareOptions{SMBLegacyOptions: types.SMBLegacyOptions{RecycleBin: &on, ShadowCopy: &off}},
+					})
+					return err
+				}),
+			},
+			{
+				Config: testAccSMBShareWithPurpose(name, `  purpose = "LEGACY_SHARE"
+  comment = "acctest"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: settingsStay,
+			},
+			{
+				Config: testAccSMBShareWithPurpose(name, `  purpose = "LEGACY_SHARE"
+  comment = "acctest"
+  options = { hostsallow = ["10.0.0.0/8"] }`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: settingsStay,
 			},
 		},
 	})

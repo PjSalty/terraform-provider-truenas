@@ -1,8 +1,10 @@
 package resources
 
 import (
+	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
@@ -117,5 +119,14 @@ func TestISCSITarget_ModifyPlan_CHAPUnknownAuth(t *testing.T) {
 				t.Fatalf("unexpected: %v", resp.Diagnostics)
 			}
 		})
+	}
+}
+
+// With a computed auth, a group that stops using CHAP would keep the old number,
+// and TrueNAS refuses to delete a login that a target still names.
+func TestISCSITarget_authIsNotKept(t *testing.T) {
+	groups := schemaOf(t, context.Background(), NewISCSITargetResource()).Schema.Attributes["groups"].(schema.ListNestedAttribute)
+	if groups.NestedObject.Attributes["auth"].IsComputed() {
+		t.Error("groups.auth is computed")
 	}
 }

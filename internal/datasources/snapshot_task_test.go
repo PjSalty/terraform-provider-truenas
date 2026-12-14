@@ -23,6 +23,7 @@ func TestSnapshotTaskDataSource_Schema(t *testing.T) {
 		"id", "dataset", "recursive", "lifetime_value", "lifetime_unit",
 		"naming_schema", "enabled", "allow_empty", "exclude",
 		"schedule_minute", "schedule_hour", "schedule_dom", "schedule_month", "schedule_dow",
+		"schedule_begin", "schedule_end",
 	} {
 		if _, ok := resp.Schema.GetAttributes()[want]; !ok {
 			t.Errorf("missing attribute: %s", want)
@@ -41,8 +42,8 @@ func TestSnapshotTaskDataSource_Read_Success(t *testing.T) {
 		Enabled:      true,
 		AllowEmpty:   false,
 		Exclude:      []string{"tank/data/scratch"},
-		Schedule: truenas.Schedule{
-			Minute: "0", Hour: "2", Dom: "*", Month: "*", Dow: "*",
+		Schedule: truenas.TimeSchedule{
+			Minute: "0", Hour: "2", Dom: "*", Month: "*", Dow: "*", Begin: "09:00", End: "17:00",
 		},
 	}))
 
@@ -67,10 +68,13 @@ func TestSnapshotTaskDataSource_Read_Success(t *testing.T) {
 	if state.Exclude.IsNull() {
 		t.Fatal("Exclude null")
 	}
+	if state.ScheduleBegin.ValueString() != "09:00" || state.ScheduleEnd.ValueString() != "17:00" {
+		t.Errorf("window from %s to %s", state.ScheduleBegin, state.ScheduleEnd)
+	}
 }
 
 func TestSnapshotTaskDataSource_Read_Empty(t *testing.T) {
-	c := newWSServer(t.Context(), t, wsReturn(truenas.SnapshotTask{ID: 1, Schedule: truenas.Schedule{Minute: "*/15"}}))
+	c := newWSServer(t.Context(), t, wsReturn(truenas.SnapshotTask{ID: 1, Schedule: truenas.TimeSchedule{Minute: "*/15"}}))
 	ds := NewSnapshotTaskDataSource().(*SnapshotTaskDataSource)
 	ds.client = c
 	cfg := buildConfig(t.Context(), t, ds, map[string]tftypes.Value{"id": int64Val(1)})

@@ -52,7 +52,7 @@ The following arguments are supported:
 * `name` - (Required) The iSCSI target name (IQN suffix).
 * `alias` - (Optional) An optional alias for the target.
 * `mode` - (Optional) The target mode (ISCSI, FC, BOTH). Valid values: `ISCSI`, `FC`, `BOTH`. Default: `ISCSI`.
-* `groups` - (Optional) Target groups linking portals and initiators.
+* `groups` - (Optional) Target groups linking portals and initiators. Each has `portal`, the ID of a portal (required), `initiator`, the ID of an initiator group (left out, every initiator may connect), `auth_method`, one of `NONE`, `CHAP` and `CHAP_MUTUAL` (default `NONE`), and `auth`, the `tag` of a `truenas_iscsi_auth` for CHAP.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 
 ### Timeouts

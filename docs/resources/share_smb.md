@@ -126,7 +126,13 @@ Notes:
 * `vuid` - volume UUID advertised to clients.
 
 Every `options` attribute is also Computed: leave one out and the server's default for
-that purpose is read back into state.
+that purpose is read back into state. When `purpose` changes, an option that is left out
+keeps its value if the new purpose has it too, such as `hostsallow`, and otherwise takes
+the default.
+
+A `LEGACY_SHARE` has more settings than these, such as guest access, the recycle bin and
+auxiliary parameters. The provider does not manage them and leaves them as they are. They
+are lost when the share gets another purpose.
 
 ### Server prerequisites
 

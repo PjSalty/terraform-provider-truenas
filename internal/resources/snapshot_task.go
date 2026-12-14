@@ -55,6 +55,8 @@ type SnapshotTaskResourceModel struct {
 	Dom          types.String   `tfsdk:"schedule_dom"`
 	Month        types.String   `tfsdk:"schedule_month"`
 	Dow          types.String   `tfsdk:"schedule_dow"`
+	Begin        types.String   `tfsdk:"schedule_begin"`
+	End          types.String   `tfsdk:"schedule_end"`
 	Timeouts     timeouts.Value `tfsdk:"timeouts"`
 }
 
@@ -184,6 +186,26 @@ func (r *SnapshotTaskResource) Schema(ctx context.Context, _ resource.SchemaRequ
 				Computed:    true,
 				Default:     stringdefault.StaticString("*"),
 			},
+			"schedule_begin": schema.StringAttribute{
+				Description: "The earliest time of day to take a snapshot, as HH:MM. " +
+					"Left out, it keeps its value, which is 00:00 for a new task.",
+				Optional:   true,
+				Computed:   true,
+				Validators: []validator.String{isTimeOfDay()},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"schedule_end": schema.StringAttribute{
+				Description: "The latest time of day to take a snapshot, as HH:MM. " +
+					"Left out, it keeps its value, which is 23:59 for a new task.",
+				Optional:   true,
+				Computed:   true,
+				Validators: []validator.String{isTimeOfDay()},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
 		},
 	}
 }
@@ -225,13 +247,7 @@ func (r *SnapshotTaskResource) Create(ctx context.Context, req resource.CreateRe
 		Enabled:      plan.Enabled.ValueBool(),
 		AllowEmpty:   plan.AllowEmpty.ValueBool(),
 		Exclude:      excludeFromList(plan.Exclude),
-		Schedule: truenas.Schedule{
-			Minute: plan.Minute.ValueString(),
-			Hour:   plan.Hour.ValueString(),
-			Dom:    plan.Dom.ValueString(),
-			Month:  plan.Month.ValueString(),
-			Dow:    plan.Dow.ValueString(),
-		},
+		Schedule:     plan.schedule(),
 	}
 
 	tflog.Debug(ctx, "Creating snapshot task", map[string]interface{}{
@@ -322,13 +338,7 @@ func (r *SnapshotTaskResource) Update(ctx context.Context, req resource.UpdateRe
 	recursive := plan.Recursive.ValueBool()
 	enabled := plan.Enabled.ValueBool()
 	allowEmpty := plan.AllowEmpty.ValueBool()
-	schedule := &truenas.Schedule{
-		Minute: plan.Minute.ValueString(),
-		Hour:   plan.Hour.ValueString(),
-		Dom:    plan.Dom.ValueString(),
-		Month:  plan.Month.ValueString(),
-		Dow:    plan.Dow.ValueString(),
-	}
+	schedule := plan.schedule()
 
 	updateReq := &truenas.SnapshotTaskUpdateRequest{
 		Dataset:      plan.Dataset.ValueString(),
@@ -339,7 +349,7 @@ func (r *SnapshotTaskResource) Update(ctx context.Context, req resource.UpdateRe
 		Enabled:      &enabled,
 		AllowEmpty:   &allowEmpty,
 		Exclude:      excludeFromList(plan.Exclude),
-		Schedule:     schedule,
+		Schedule:     &schedule,
 	}
 
 	task, err := r.client.UpdateSnapshotTask(ctx, id, updateReq)
@@ -410,6 +420,19 @@ func (r *SnapshotTaskResource) ImportState(ctx context.Context, req resource.Imp
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
+// schedule is sent whole: TrueNAS sets what is missing to its default.
+func (m SnapshotTaskResourceModel) schedule() truenas.TimeSchedule {
+	return truenas.TimeSchedule{
+		Minute: m.Minute.ValueString(),
+		Hour:   m.Hour.ValueString(),
+		Dom:    m.Dom.ValueString(),
+		Month:  m.Month.ValueString(),
+		Dow:    m.Dow.ValueString(),
+		Begin:  m.Begin.ValueString(),
+		End:    m.End.ValueString(),
+	}
+}
+
 func (r *SnapshotTaskResource) mapResponseToModel(task *truenas.SnapshotTask, model *SnapshotTaskResourceModel) {
 	model.ID = types.StringValue(strconv.Itoa(task.ID))
 	model.Dataset = types.StringValue(task.Dataset)
@@ -425,6 +448,8 @@ func (r *SnapshotTaskResource) mapResponseToModel(task *truenas.SnapshotTask, mo
 	model.Dom = types.StringValue(task.Schedule.Dom)
 	model.Month = types.StringValue(task.Schedule.Month)
 	model.Dow = types.StringValue(task.Schedule.Dow)
+	model.Begin = types.StringValue(task.Schedule.Begin)
+	model.End = types.StringValue(task.Schedule.End)
 }
 
 // excludeFromList converts the tfsdk list into the wire field. A null or
