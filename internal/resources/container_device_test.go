@@ -1,6 +1,7 @@
 package resources_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"testing"
@@ -234,6 +235,76 @@ resource "truenas_container_device" "test" {
   }
 }
 `, bridge)
+}
+
+// A USB device that TrueNAS offers, by its IDs. The container is never started,
+// so TrueNAS keeps the device.
+func TestAccContainerDevice_usb(t *testing.T) {
+	if !acctestEnabled() {
+		t.Skip("set TF_ACC=1 to run acceptance tests")
+	}
+	testAccContainerDevicePreCheck(t)
+	c, err := acctest.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := acctest.Ctx()
+	defer cancel()
+	answer, err := c.Call(ctx, "container.device.usb_choices", nil, wsclient.CallOptions{Read: true, Idempotent: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var choices map[string]struct {
+		Capability struct {
+			VendorID  string `json:"vendor_id"`
+			ProductID string `json:"product_id"`
+		} `json:"capability"`
+	}
+	if err := json.Unmarshal(answer, &choices); err != nil {
+		t.Fatal(err)
+	}
+	if len(choices) == 0 {
+		t.Skip("no USB device is connected to this system")
+	}
+	var vendor, product string
+	for _, choice := range choices {
+		vendor, product = choice.Capability.VendorID, choice.Capability.ProductID
+	}
+
+	name := fmt.Sprintf("tf-acc-ct-dev-usb-%d", acctest.ShortSuffix())
+	resourceName := "truenas_container_device.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccContainerDevicePreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckContainerDeviceDestroy(resourceName),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccContainerDeviceContainerConfig(t, name) + fmt.Sprintf(`
+resource "truenas_container_device" "test" {
+  container = truenas_container.parent.id
+
+  usb = {
+    vendor_id  = %q
+    product_id = %q
+  }
+}
+`, vendor, product),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "usb.vendor_id", vendor),
+					resource.TestCheckResourceAttr(resourceName, "usb.product_id", product),
+				),
+			},
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+		},
+	})
 }
 
 func testAccContainerDeviceID(s *terraform.State, resourceName string) (int, error) {

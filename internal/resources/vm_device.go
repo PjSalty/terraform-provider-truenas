@@ -116,7 +116,7 @@ func (r *VMDeviceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 					"For example DISK uses path, type (AHCI/VIRTIO), iotype; NIC uses type, mac, nic_attach; " +
 					"DISPLAY uses resolution, bind, port, password, web; CDROM uses path; " +
 					"RAW uses path, type, size; PCI uses pptdev; USB uses controller_type and either device or usb, " +
-					"which is jsonencode({ vendor_id = \"0x1d6b\", product_id = \"0x0002\" }). " +
+					"which is jsonencode({ vendor_id = \"0x051d\", product_id = \"0x0002\" }) for a connected device. " +
 					"DISPLAY devices may contain a VNC/SPICE password, marked sensitive.",
 				Required:    true,
 				Sensitive:   true,

@@ -216,7 +216,7 @@ func (r *ContainerDeviceResource) Schema(ctx context.Context, _ resource.SchemaR
 				PlanModifiers: replaceObject,
 				Attributes: map[string]schema.Attribute{
 					"vendor_id": schema.StringAttribute{
-						Description: "USB vendor ID in hex, for example 0x1d6b. Set together with product_id.",
+						Description: "USB vendor ID in hex, for example 0x051d. Set together with product_id.",
 						Optional:    true,
 						Computed:    true,
 						Default:     stringdefault.StaticString(""),
@@ -358,12 +358,12 @@ func (r *ContainerDeviceResource) validateUSB(o types.Object, resp *resource.Val
 	if !vendorSet && !productSet && !deviceSet {
 		resp.Diagnostics.AddAttributeError(path.Root("usb"), "Invalid Device",
 			"a usb device needs either the vendor_id and product_id pair or a device path; this sets neither, "+
-				"which attaches a USB controller with nothing behind it.")
+				"which TrueNAS refuses.")
 	}
 	for _, f := range []struct{ name, value string }{{"vendor_id", vendor}, {"product_id", product}} {
 		if f.value != "" && !strings.HasPrefix(f.value, "0x") {
 			resp.Diagnostics.AddAttributeError(path.Root("usb").AtName(f.name), "Invalid Device",
-				fmt.Sprintf("%s must be hexadecimal and start with 0x, for example 0x1d6b, got %q", f.name, f.value))
+				fmt.Sprintf("%s must be hexadecimal and start with 0x, for example 0x051d, got %q", f.name, f.value))
 		}
 	}
 }

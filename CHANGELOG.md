@@ -180,7 +180,7 @@ outside Terraform is removed the same way.
 - `truenas_vm_device`: a `password`, `serial` or `mac` of only digits was sent as
   a number and refused. `usb` was sent as text and refused, so a USB device could
   be given only by its `device` path. It takes
-  `jsonencode({ vendor_id = "0x1d6b", product_id = "0x0002" })` now.
+  `jsonencode({ vendor_id = "0x051d", product_id = "0x0002" })` now.
 - `truenas_kerberos_realm` and `truenas_nvmet_host`: an empty `primary_kdc`,
   `dhchap_key` or `dhchap_ctrl_key` is an error in the plan. TrueNAS refuses it,
   so leave the argument out for none.

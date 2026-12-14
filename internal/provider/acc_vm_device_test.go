@@ -3,7 +3,6 @@ package provider
 import (
 	"fmt"
 	"os"
-	"regexp"
 	"strconv"
 	"testing"
 
@@ -77,26 +76,37 @@ func TestAccVMDeviceResource_basic(t *testing.T) {
 	})
 }
 
-// TestAccVMDeviceResource_usb attaches a USB device that is not plugged in. Since
-// 27.0 TrueNAS takes it. An older one looks for the device, which it does only
-// after it has accepted the usb object.
+// TestAccVMDeviceResource_usb passes on a USB device that TrueNAS offers, by its
+// IDs. The VM is never started, so TrueNAS keeps the device.
 func TestAccVMDeviceResource_usb(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip(skipMsg)
 	}
 	testAccPreCheck(t)
-	c, err := testAccClient()
-	if err != nil {
+	var choices map[string]struct {
+		Capability struct {
+			VendorID  string `json:"vendor_id"`
+			ProductID string `json:"product_id"`
+		} `json:"capability"`
+	}
+	if err := testAccInterfaceRead("vm.device.usb_passthrough_choices", &choices); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := testAccCtx()
-	defer cancel()
-	version, err := c.ServerVersion(ctx)
-	if err != nil {
-		t.Fatal(err)
+	var vendor, product string
+	for _, c := range choices {
+		// TrueNAS 25.10 also lists the ports themselves, as devices of the Linux Foundation.
+		if c.Capability.VendorID != "0x1d6b" {
+			vendor, product = c.Capability.VendorID, c.Capability.ProductID
+		}
 	}
-	step := resource.TestStep{
-		Config: fmt.Sprintf(`
+	if vendor == "" {
+		t.Skip("no USB device is connected to this system")
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config: fmt.Sprintf(`
 resource "truenas_vm" "test" {
   name   = "acctusb%d"
   vcpus  = 1
@@ -109,23 +119,16 @@ resource "truenas_vm_device" "test" {
   dtype = "USB"
   attributes = {
     controller_type = "nec-xhci"
-    usb             = jsonencode({ vendor_id = "0x1234", product_id = "0x5678" })
+    usb             = jsonencode({ vendor_id = %q, product_id = %q })
   }
 }
-`, shortSuffix()),
-		ConfigPlanChecks: resource.ConfigPlanChecks{
-			PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
-		},
-		Check: resource.TestCheckResourceAttr("truenas_vm_device.test", "attributes.usb", `{"product_id":"0x5678","vendor_id":"0x1234"}`),
-	}
-	if !version.AtLeast(27, 0) {
-		step.ExpectError = regexp.MustCompile(`Unable\s+to\s+locate\s+USB`)
-		step.Check = nil
-	}
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		Steps:                    []resource.TestStep{step},
+`, shortSuffix(), vendor, product),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: resource.TestCheckResourceAttr("truenas_vm_device.test", "attributes.usb",
+				fmt.Sprintf(`{"product_id":%q,"vendor_id":%q}`, product, vendor)),
+		}},
 	})
 }
 

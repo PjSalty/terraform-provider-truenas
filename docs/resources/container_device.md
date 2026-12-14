@@ -83,15 +83,14 @@ device shape chosen at creation.
 
 ### `usb`
 
-* `vendor_id` - (Optional) USB vendor ID in hex, for example `0x1d6b`.
+* `vendor_id` - (Optional) USB vendor ID in hex, for example `0x051d`.
 * `product_id` - (Optional) USB product ID in hex, for example `0x0002`.
 * `device` - (Optional) Host USB device path, as an alternative to the
   vendor/product pair.
 
-`vendor_id` and `product_id` identify one device together: set both or neither.
-Set at least one of the pair or `device`, or the result is a USB controller with
-nothing behind it. Available devices are listed by
-`container.device.usb_choices`.
+`vendor_id` and `product_id` identify one device together: set both, or set
+`device`. TrueNAS refuses a device that is not connected. It lists the connected
+ones in `container.device.usb_choices`.
 
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 
