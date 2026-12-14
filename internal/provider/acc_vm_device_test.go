@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 	"testing"
 
@@ -73,6 +74,58 @@ func TestAccVMDeviceResource_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"attributes", "vm"},
 			},
 		},
+	})
+}
+
+// TestAccVMDeviceResource_usb attaches a USB device that is not plugged in. Since
+// 27.0 TrueNAS takes it. An older one looks for the device, which it does only
+// after it has accepted the usb object.
+func TestAccVMDeviceResource_usb(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	testAccPreCheck(t)
+	c, err := testAccClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := testAccCtx()
+	defer cancel()
+	version, err := c.ServerVersion(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := resource.TestStep{
+		Config: fmt.Sprintf(`
+resource "truenas_vm" "test" {
+  name   = "acctusb%d"
+  vcpus  = 1
+  cores  = 1
+  memory = 128
+}
+
+resource "truenas_vm_device" "test" {
+  vm    = tonumber(truenas_vm.test.id)
+  dtype = "USB"
+  attributes = {
+    controller_type = "nec-xhci"
+    usb             = jsonencode({ vendor_id = "0x1234", product_id = "0x5678" })
+  }
+}
+`, shortSuffix()),
+		ConfigPlanChecks: resource.ConfigPlanChecks{
+			PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+		},
+		Check: resource.TestCheckResourceAttr("truenas_vm_device.test", "attributes.usb", `{"product_id":"0x5678","vendor_id":"0x1234"}`),
+	}
+	if !version.AtLeast(27, 0) {
+		step.ExpectError = regexp.MustCompile(`Unable\s+to\s+locate\s+USB`)
+		step.Check = nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    []resource.TestStep{step},
 	})
 }
 
