@@ -85,7 +85,7 @@ func (r *KerberosRealmResource) Schema(ctx context.Context, _ resource.SchemaReq
 					"machine password is invalid.",
 				Optional: true,
 				Validators: []validator.String{
-					stringvalidator.LengthBetween(0, 255),
+					stringvalidator.LengthBetween(1, 255),
 				},
 			},
 			"kdc": schema.ListAttribute{

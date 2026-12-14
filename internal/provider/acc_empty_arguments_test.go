@@ -118,7 +118,8 @@ resource "truenas_dataset" "share" {
   max_queue_size   = 64
   pi_enable        = false`, ``},
 		{"nvmet_host", "", fmt.Sprintf(`
-  hostnqn = "nqn.2014-08.org.nvmexpress:%s"`, name), fmt.Sprintf(`
+  hostnqn     = "nqn.2014-08.org.nvmexpress:%s"
+  dhchap_hash = "SHA-256"`, name), fmt.Sprintf(`
   dhchap_key      = %q
   dhchap_ctrl_key = %q
   dhchap_dhgroup  = "2048-BIT"`, dhchapKey1, dhchapKey2), ``},

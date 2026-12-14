@@ -34,7 +34,8 @@ resource "truenas_vm_device" "test" {
     # isn't reachable externally and the VM is never actually started.
     port       = "5900"
     web        = "true"
-    password   = "acctest-display-pw"
+    # All digits, and still text.
+    password   = "12345678"
   }
 }
 `, vmName, resolution)
