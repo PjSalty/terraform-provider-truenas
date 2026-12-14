@@ -262,18 +262,9 @@ func (r *NVMetHostResource) Update(ctx context.Context, req resource.UpdateReque
 	if !plan.Description.IsUnknown() {
 		updateReq.Description = plan.Description.ValueStringPointer()
 	}
-	if !plan.DhchapKey.IsNull() && !plan.DhchapKey.IsUnknown() {
-		v := plan.DhchapKey.ValueString()
-		updateReq.DhchapKey = &v
-	}
-	if !plan.DhchapCtrlKey.IsNull() && !plan.DhchapCtrlKey.IsUnknown() {
-		v := plan.DhchapCtrlKey.ValueString()
-		updateReq.DhchapCtrlKey = &v
-	}
-	if !plan.DhchapDhgroup.IsNull() && !plan.DhchapDhgroup.IsUnknown() {
-		v := plan.DhchapDhgroup.ValueString()
-		updateReq.DhchapDhgroup = &v
-	}
+	updateReq.DhchapKey = nullIfUnset(plan.DhchapKey.ValueStringPointer())
+	updateReq.DhchapCtrlKey = nullIfUnset(plan.DhchapCtrlKey.ValueStringPointer())
+	updateReq.DhchapDhgroup = nullIfUnset(plan.DhchapDhgroup.ValueStringPointer())
 	if !plan.DhchapHash.IsNull() && !plan.DhchapHash.IsUnknown() {
 		v := plan.DhchapHash.ValueString()
 		updateReq.DhchapHash = &v

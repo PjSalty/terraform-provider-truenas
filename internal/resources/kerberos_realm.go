@@ -241,10 +241,7 @@ func (r *KerberosRealmResource) Update(ctx context.Context, req resource.UpdateR
 		AdminServer:   &admin,
 		KPasswdServer: &kpasswd,
 	}
-	if !plan.PrimaryKDC.IsNull() && !plan.PrimaryKDC.IsUnknown() && plan.PrimaryKDC.ValueString() != "" {
-		v := plan.PrimaryKDC.ValueString()
-		updateReq.PrimaryKDC = &v
-	}
+	updateReq.PrimaryKDC = nullIfUnset(plan.PrimaryKDC.ValueStringPointer())
 
 	realm, err := r.client.UpdateKerberosRealm(ctx, id, updateReq)
 	if err != nil {

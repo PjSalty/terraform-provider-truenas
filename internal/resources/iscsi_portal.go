@@ -255,8 +255,8 @@ func (r *ISCSIPortalResource) Update(ctx context.Context, req resource.UpdateReq
 
 	updateReq := &truenas.ISCSIPortalUpdateRequest{}
 
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
 
 	var listens []ISCSIPortalListenModel

@@ -44,7 +44,7 @@ The following arguments are supported:
 * `device_type` - (Required) Type of device backing the namespace: ZVOL or FILE. Valid values: `ZVOL`, `FILE`.
 * `device_path` - (Required) Path to the device or file for the namespace.
 * `nsid` - (Optional) Namespace ID (NSID), unique within the subsystem. Auto-assigned if not provided.
-* `filesize` - (Optional) Size of the backing file in bytes. Only used when device_type is FILE.
+* `filesize` - (Optional) Size of the backing file in bytes. Only used when device_type is FILE. Needed when the file does not exist yet. For an existing file, TrueNAS 27.0 fills in the size it has.
 * `enabled` - (Optional) If false, the namespace is not accessible.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 

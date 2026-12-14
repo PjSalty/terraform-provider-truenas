@@ -460,14 +460,14 @@ func (r *DatasetResource) Update(ctx context.Context, req resource.UpdateRequest
 	if !plan.Deduplication.IsNull() {
 		updateReq.Deduplication = plan.Deduplication.ValueString()
 	}
-	if !plan.Quota.IsNull() {
-		updateReq.Quota = plan.Quota.ValueInt64()
+	if !plan.Quota.IsUnknown() && !plan.Quota.Equal(state.Quota) {
+		updateReq.Quota = plan.Quota.ValueInt64Pointer()
 	}
-	if !plan.Refquota.IsNull() {
-		updateReq.Refquota = plan.Refquota.ValueInt64()
+	if !plan.Refquota.IsUnknown() && !plan.Refquota.Equal(state.Refquota) {
+		updateReq.Refquota = plan.Refquota.ValueInt64Pointer()
 	}
-	if !plan.Comments.IsNull() {
-		updateReq.Comments = plan.Comments.ValueString()
+	if !plan.Comments.IsUnknown() && !plan.Comments.Equal(state.Comments) {
+		updateReq.Comments = plan.Comments.ValueStringPointer()
 	}
 	if !plan.Sync.IsNull() {
 		updateReq.Sync = plan.Sync.ValueString()

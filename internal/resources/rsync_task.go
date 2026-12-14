@@ -374,17 +374,15 @@ func (r *RsyncTaskResource) Update(ctx context.Context, req resource.UpdateReque
 	if !plan.Mode.IsNull() {
 		updateReq.Mode = plan.Mode.ValueString()
 	}
-	if !plan.Remotemodule.IsNull() {
-		updateReq.Remotemodule = plan.Remotemodule.ValueString()
-	}
-	if !plan.Remotepath.IsNull() {
-		updateReq.Remotepath = plan.Remotepath.ValueString()
+	updateReq.Remotemodule = nullIfEmpty(plan.Remotemodule)
+	if !plan.Remotepath.IsUnknown() {
+		updateReq.Remotepath = plan.Remotepath.ValueStringPointer()
 	}
 	if !plan.Direction.IsNull() {
 		updateReq.Direction = plan.Direction.ValueString()
 	}
-	if !plan.Desc.IsNull() {
-		updateReq.Desc = plan.Desc.ValueString()
+	if !plan.Desc.IsUnknown() {
+		updateReq.Desc = plan.Desc.ValueStringPointer()
 	}
 
 	task, err := r.client.UpdateRsyncTask(ctx, id, updateReq)

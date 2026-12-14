@@ -25,7 +25,7 @@ type TunableCreateRequest struct {
 // a *bool so the difference between "set to false" and "unset" is
 // explicit on the wire.
 type TunableUpdateRequest struct {
-	Value   string `json:"value,omitempty"`
-	Comment string `json:"comment,omitempty"`
-	Enabled *bool  `json:"enabled,omitempty"`
+	Value   string  `json:"value,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+	Enabled *bool   `json:"enabled,omitempty"`
 }

@@ -331,21 +331,13 @@ func (r *NFSShareResource) Update(ctx context.Context, req resource.UpdateReques
 		Enabled:  &enabled,
 	}
 
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
-	if !plan.MaprootUser.IsNull() {
-		updateReq.MaprootUser = plan.MaprootUser.ValueString()
-	}
-	if !plan.MaprootGroup.IsNull() {
-		updateReq.MaprootGroup = plan.MaprootGroup.ValueString()
-	}
-	if !plan.MapallUser.IsNull() {
-		updateReq.MapallUser = plan.MapallUser.ValueString()
-	}
-	if !plan.MapallGroup.IsNull() {
-		updateReq.MapallGroup = plan.MapallGroup.ValueString()
-	}
+	updateReq.MaprootUser = nullIfEmpty(plan.MaprootUser)
+	updateReq.MaprootGroup = nullIfEmpty(plan.MaprootGroup)
+	updateReq.MapallUser = nullIfEmpty(plan.MapallUser)
+	updateReq.MapallGroup = nullIfEmpty(plan.MapallGroup)
 
 	if !plan.Hosts.IsNull() {
 		var hosts []string

@@ -35,9 +35,9 @@ type ISCSITargetCreateRequest struct {
 
 // ISCSITargetUpdateRequest represents the request to update an iSCSI target.
 type ISCSITargetUpdateRequest struct {
-	Name  string `json:"name,omitempty"`
-	Alias string `json:"alias,omitempty"`
-	Mode  string `json:"mode,omitempty"`
+	Name  string           `json:"name,omitempty"`
+	Alias Nullable[string] `json:"alias,omitzero"`
+	Mode  string           `json:"mode,omitempty"`
 	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
 	Groups []ISCSITargetGroup `json:"groups,omitzero"`
 }

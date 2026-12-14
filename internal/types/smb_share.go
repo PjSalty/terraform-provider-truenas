@@ -70,14 +70,14 @@ type SMBShareCreateRequest struct {
 
 // SMBShareUpdateRequest represents the request to update an SMB share.
 type SMBShareUpdateRequest struct {
-	Path      string `json:"path,omitempty"`
-	Name      string `json:"name,omitempty"`
-	Comment   string `json:"comment,omitempty"`
-	Browsable *bool  `json:"browsable,omitempty"`
-	ReadOnly  *bool  `json:"readonly,omitempty"`
-	ABE       *bool  `json:"access_based_share_enumeration,omitempty"`
-	Enabled   *bool  `json:"enabled,omitempty"`
-	Purpose   string `json:"purpose,omitempty"`
+	Path      string  `json:"path,omitempty"`
+	Name      string  `json:"name,omitempty"`
+	Comment   *string `json:"comment,omitempty"`
+	Browsable *bool   `json:"browsable,omitempty"`
+	ReadOnly  *bool   `json:"readonly,omitempty"`
+	ABE       *bool   `json:"access_based_share_enumeration,omitempty"`
+	Enabled   *bool   `json:"enabled,omitempty"`
+	Purpose   string  `json:"purpose,omitempty"`
 
 	Options *SMBShareOptions `json:"options,omitempty"`
 }

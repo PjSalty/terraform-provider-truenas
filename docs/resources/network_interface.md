@@ -107,7 +107,7 @@ The following arguments are supported:
 * `ipv4_dhcp` - (Optional) Enable IPv4 DHCP for automatic IP address assignment.
 * `ipv6_auto` - (Optional) Enable IPv6 autoconfiguration.
 * `mtu` - (Optional) Maximum transmission unit (68-9216 bytes).
-* `aliases` - (Optional) List of IP address aliases to configure on the interface.
+* `aliases` - (Optional) List of IP address aliases to configure on the interface. Each has an `address`, a `netmask` as a prefix length, and a `type` of `INET` or `INET6`, which is taken from the address if left out.
 * `bridge_members` - (Optional) List of interfaces to add as members of this bridge. Only valid for type=BRIDGE.
 * `lag_protocol` - (Optional) Link aggregation protocol: LACP, FAILOVER, LOADBALANCE, ROUNDROBIN, NONE. Only valid for type=LINK_AGGREGATION. Valid values: `LACP`, `FAILOVER`, `LOADBALANCE`, `ROUNDROBIN`, `NONE`.
 * `lag_ports` - (Optional) List of interface names in the link aggregation group. Only valid for type=LINK_AGGREGATION.

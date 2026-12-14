@@ -333,9 +333,7 @@ func (r *ISCSITargetResource) Update(ctx context.Context, req resource.UpdateReq
 		Mode: plan.Mode.ValueString(),
 	}
 
-	if !plan.Alias.IsNull() {
-		updateReq.Alias = plan.Alias.ValueString()
-	}
+	updateReq.Alias = nullIfEmpty(plan.Alias)
 
 	// Always sent: without groups in the plan, the target is left with none.
 	updateReq.Groups = []truenas.ISCSITargetGroup{}

@@ -22,6 +22,10 @@ the upgrade for these:
 The plan shows each of these as a change. Before, the apply failed with
 "Provider produced inconsistent result after apply".
 
+Some arguments now go back to the default of TrueNAS when the configuration does
+not have them, see "An argument that is emptied" below. A value that was set
+outside Terraform is removed the same way.
+
 ### Added
 
 - The S3 service of TrueNAS 27.0, as three resources. Against an older server
@@ -58,6 +62,10 @@ The plan shows each of these as a change. Before, the apply failed with
 
 - Documentation and error messages name TrueNAS 27.0 where they said 26.0. The
   release that was in beta as 26.0 came out as 27.0.
+- `truenas_cloud_backup`, `truenas_cloud_sync` and `truenas_network_interface`
+  are no longer marked as beta. They are now created, changed, imported and
+  destroyed on TrueNAS 25.10 and 27.0 before a release, the cloud backup on 27.0
+  only, where TrueNAS itself serves the bucket.
 - `truenas_share_webshare`: the documentation says that TrueNAS 27.0 needs a
   license for WebShare to create a share.
 - `truenas_zvol`: the documentation no longer says that TrueNAS 27 keeps
@@ -123,6 +131,34 @@ The plan shows each of these as a change. Before, the apply failed with
   - `truenas_user`: `groups`.
   - `truenas_nfs_config`: `bindip`, and `truenas_network_config`: `hosts`, also
     when the resource is destroyed.
+- **An argument that is emptied or removed is now emptied on TrueNAS.** The empty
+  value was left out of the request, so the old one stayed and the apply failed
+  with "Provider produced inconsistent result after apply". This affected:
+  - `""` for the comment or description of `truenas_cloud_sync`,
+    `truenas_cronjob`, `truenas_dataset`, `truenas_init_script`,
+    `truenas_iscsi_extent`, `truenas_iscsi_initiator`, `truenas_iscsi_portal`,
+    `truenas_rsync_task`, `truenas_share_nfs`, `truenas_share_smb`,
+    `truenas_static_route`, `truenas_tunable` and `truenas_zvol`, and for the
+    `alias` of `truenas_iscsi_target`.
+  - `truenas_dataset`: `quota = 0` and `refquota = 0`. A quota could be changed
+    and never removed.
+  - `truenas_share_nfs`: `""` for `maproot_user`, `maproot_group`, `mapall_user`
+    and `mapall_group`.
+  - `truenas_init_script`: `""` for `command` and `script`, and
+    `truenas_rsync_task`: `""` for `remotemodule` and `remotepath`.
+  - Removing `qid_max`, `ieee_oui`, `pi_enable` or `ana` from
+    `truenas_nvmet_subsys`, `inline_data_size`, `max_queue_size` or `pi_enable`
+    from `truenas_nvmet_port`, `dhchap_key`, `dhchap_ctrl_key` or
+    `dhchap_dhgroup` from `truenas_nvmet_host`, and `primary_kdc` from
+    `truenas_kerberos_realm`.
+- `truenas_cloud_backup` could not be created without both `include` and
+  `exclude`. TrueNAS reported the missing one as an empty list, and the apply
+  failed with the same error. Removing one of them now empties it.
+- `truenas_network_interface`: an address without `type`, as in the examples,
+  was refused with "Input should be 'INET' or 'INET6'". The type is now taken
+  from the address.
+- `truenas_nvmet_namespace`: leaving out `filesize` for a file that exists
+  failed on TrueNAS 27.0, which fills in the size.
 - `truenas_ups_config`: destroying a configuration without a driver and port,
   such as one in `SLAVE` mode, no longer fails with "This field is required".
   The mode and remote host stay as they are and the destroy shows a warning.

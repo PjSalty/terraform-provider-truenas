@@ -118,7 +118,7 @@ func TestUpdateInitScript(t *testing.T) {
 		return map[string]interface{}{"id": 4, "command": "updated"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	s, err := c.UpdateInitScript(ctx, 4, &types.InitScriptUpdateRequest{Command: "updated"})
+	s, err := c.UpdateInitScript(ctx, 4, &types.InitScriptUpdateRequest{Command: strp("updated")})
 	if err != nil {
 		t.Fatalf("UpdateInitScript: %v", err)
 	}

@@ -109,8 +109,11 @@ func (r *NVMetNamespaceResource) Schema(ctx context.Context, _ resource.SchemaRe
 				},
 			},
 			"filesize": schema.Int64Attribute{
-				Description: "Size of the backing file in bytes. Only used when device_type is FILE.",
-				Optional:    true,
+				Description: "Size of the backing file in bytes. Only used when device_type is FILE. " +
+					"Needed when the file does not exist yet. For an existing file, TrueNAS 27.0 " +
+					"fills in the size it has.",
+				Optional: true,
+				Computed: true,
 				Validators: []validator.Int64{
 					int64validator.AtLeast(1),
 				},

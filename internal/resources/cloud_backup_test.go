@@ -2,8 +2,7 @@ package resources_test
 
 import (
 	"fmt"
-	"os"
-	"strconv"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,179 +13,169 @@ import (
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
 )
 
+const cloudBackupAddress = "truenas_cloud_backup.test"
+
+// testAccCloudBackup backs up to a bucket of the same TrueNAS, because creating
+// the task already opens the repository. Only 27.0 and newer have an S3 service.
+func testAccCloudBackup(name, password, arguments string) string {
+	return testAccS3Bucket(name, "") + testAccS3Service(true) + fmt.Sprintf(`
+resource "truenas_s3_access_key" "backup" {
+  name     = %q
+  username = truenas_user.s3.username
+}
+`, name) + testAccCloudSource(name, "http://127.0.0.1:9000",
+		"truenas_s3_access_key.backup.access_key", "truenas_s3_access_key.backup.secret") + fmt.Sprintf(`
+resource "truenas_cloud_backup" "test" {
+  path            = truenas_dataset.source.mount_point
+  credentials     = tonumber(truenas_cloudsync_credential.test.id)
+  attributes_json = jsonencode({ bucket = truenas_s3_bucket.test.name, folder = "a" })
+  password        = %q
+%s
+
+  depends_on = [truenas_service.s3]
+}
+`, password, arguments)
+}
+
 func TestAccCloudBackup_basic(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_CLOUD_BACKUP") != "1" {
-		t.Skip("TRUENAS_TEST_CLOUD_BACKUP=1 not set; skipping (requires cloud credential and restic repo)")
-	}
+	name := fmt.Sprintf("tf-acc-cb-%d", acctest.ShortSuffix())
 
-	credID := os.Getenv("TRUENAS_TEST_CLOUD_CREDENTIAL_ID")
-	bucket := os.Getenv("TRUENAS_TEST_CLOUD_BUCKET")
-	path := os.Getenv("TRUENAS_TEST_CLOUD_PATH")
-	password := os.Getenv("TRUENAS_TEST_CLOUD_PASSWORD")
-	if credID == "" || bucket == "" || path == "" || password == "" {
-		t.Skip("required TRUENAS_TEST_CLOUD_* vars not set")
-	}
-
-	resourceName := "truenas_cloud_backup.test"
-
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { testAccPreCheck(t) },
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudBackupDestroy(resourceName),
+	testAccS3Case(t, resource.TestCase{
+		PreCheck:     func() { testAccPreCheck(t) },
+		CheckDestroy: testAccCheckCloudBackupDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudBackupConfigBasic(credID, bucket, path, password),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PostApplyPostRefresh: []plancheck.PlanCheck{
-						plancheck.ExpectEmptyPlan(),
-					},
-				},
+				Config:           testAccCloudBackup(name, "acctest-one", `  keep_last = 5`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttrSet(resourceName, "id"),
-					resource.TestCheckResourceAttr(resourceName, "path", path),
-					resource.TestCheckResourceAttr(resourceName, "keep_last", "5"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "keep_last", "5"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "transfer_setting", "DEFAULT"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "enabled", "true"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "attributes_json", `{"bucket":"`+name+`","folder":"a"}`),
+					resource.TestCheckNoResourceAttr(cloudBackupAddress, "include"),
+					resource.TestCheckNoResourceAttr(cloudBackupAddress, "exclude"),
 				),
 			},
 			{
-				ResourceName:            resourceName,
+				ResourceName:            cloudBackupAddress,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"password"},
+				ImportStateVerifyIgnore: []string{"password", "attributes_json"},
 			},
 		},
 	})
 }
 
-func testAccCloudBackupConfigBasic(credID, bucket, path, password string) string {
-	return fmt.Sprintf(`
-provider "truenas" {}
+// The lists that are taken out again are emptied on the server. A password
+// that does not open the repository is refused, and changes nothing.
+func TestAccCloudBackup_update(t *testing.T) {
+	name := fmt.Sprintf("tf-acc-cb-%d", acctest.ShortSuffix())
+	inPlace := []plancheck.PlanCheck{plancheck.ExpectResourceAction(cloudBackupAddress, plancheck.ResourceActionUpdate)}
 
-resource "truenas_cloud_backup" "test" {
-  description      = "tf-acc-test cloud backup"
-  path             = %q
-  credentials      = %s
-  attributes_json  = jsonencode({ bucket = %q, folder = "tf-acc-test" })
-  password         = %q
-  keep_last        = 5
+	testAccS3Case(t, resource.TestCase{
+		PreCheck:     func() { testAccPreCheck(t) },
+		CheckDestroy: testAccCheckCloudBackupDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudBackup(name, "acctest-one", `
+  keep_last   = 5
+  description = "acctest"
+  include     = ["*.txt"]
+  exclude     = ["*.tmp", "cache"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(cloudBackupAddress, "include.#", "1"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "exclude.1", "cache"),
+				),
+			},
+			{
+				Config:      testAccCloudBackup(name, "acctest-two", `  keep_last = 6`),
+				ExpectError: regexp.MustCompile(`wrong\s+password`),
+			},
+			{
+				Config: testAccCloudBackup(name, "acctest-one", `
+  keep_last        = 7
   enabled          = false
-}
-`, path, credID, bucket, password)
-}
-
-func testAccCheckCloudBackupExists(resourceName string) resource.TestCheckFunc {
-	return func(s *terraform.State) error {
-		rs, ok := s.RootModule().Resources[resourceName]
-		if !ok {
-			return fmt.Errorf("not found in state: %s", resourceName)
-		}
-		id, err := strconv.Atoi(rs.Primary.ID)
-		if err != nil {
-			return err
-		}
-		c, err := acctest.Client()
-		if err != nil {
-			return err
-		}
-		ctx, cancel := acctest.Ctx()
-		defer cancel()
-		if _, err := c.GetCloudBackup(ctx, id); err != nil {
-			return fmt.Errorf("cloud_backup %d should exist but lookup failed: %w", id, err)
-		}
-		return nil
-	}
-}
-
-func testAccCheckCloudBackupDisappears(resourceName string) resource.TestCheckFunc {
-	return func(s *terraform.State) error {
-		rs, ok := s.RootModule().Resources[resourceName]
-		if !ok {
-			return fmt.Errorf("not found in state: %s", resourceName)
-		}
-		id, err := strconv.Atoi(rs.Primary.ID)
-		if err != nil {
-			return err
-		}
-		c, err := acctest.Client()
-		if err != nil {
-			return err
-		}
-		ctx, cancel := acctest.Ctx()
-		defer cancel()
-		if err := c.DeleteCloudBackup(ctx, id); err != nil {
-			return fmt.Errorf("out-of-band delete of cloud_backup %d failed: %w", id, err)
-		}
-		return nil
-	}
+  snapshot         = true
+  transfer_setting = "PERFORMANCE"
+  schedule_hour    = "3"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: inPlace, PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(cloudBackupAddress, "keep_last", "7"),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "description", ""),
+					resource.TestCheckResourceAttr(cloudBackupAddress, "transfer_setting", "PERFORMANCE"),
+					testAccS3Record(cloudBackupAddress, func(c *wsclient.Client, id int) error {
+						ctx, cancel := acctest.Ctx()
+						defer cancel()
+						backup, err := c.GetCloudBackup(ctx, id)
+						if err == nil && len(backup.Include)+len(backup.Exclude) > 0 {
+							err = fmt.Errorf("TrueNAS still includes %v and excludes %v", backup.Include, backup.Exclude)
+						}
+						return err
+					}),
+				),
+			},
+		},
+	})
 }
 
 func TestAccCloudBackup_disappears(t *testing.T) {
-	if os.Getenv("TRUENAS_TEST_CLOUD_BACKUP") != "1" {
-		t.Skip("TRUENAS_TEST_CLOUD_BACKUP=1 not set; skipping (requires cloud credential and restic repo)")
-	}
-	credID := os.Getenv("TRUENAS_TEST_CLOUD_CREDENTIAL_ID")
-	bucket := os.Getenv("TRUENAS_TEST_CLOUD_BUCKET")
-	path := os.Getenv("TRUENAS_TEST_CLOUD_PATH")
-	password := os.Getenv("TRUENAS_TEST_CLOUD_PASSWORD")
-	if credID == "" || bucket == "" || path == "" || password == "" {
-		t.Skip("required TRUENAS_TEST_CLOUD_* vars not set")
-	}
-	resourceName := "truenas_cloud_backup.test"
+	name := fmt.Sprintf("tf-acc-cb-%d", acctest.ShortSuffix())
+
+	testAccS3Case(t, resource.TestCase{
+		PreCheck:     func() { testAccPreCheck(t) },
+		CheckDestroy: testAccCheckCloudBackupDestroy,
+		Steps: []resource.TestStep{{
+			Config: testAccCloudBackup(name, "acctest-one", `  keep_last = 5`),
+			Check: testAccS3Record(cloudBackupAddress, func(c *wsclient.Client, id int) error {
+				ctx, cancel := acctest.Ctx()
+				defer cancel()
+				return c.DeleteCloudBackup(ctx, id)
+			}),
+			ExpectNonEmptyPlan: true,
+		}},
+	})
+}
+
+// A server without an S3 service cannot store a backup of its own. It gets as
+// far as the credential, which shows that it accepts the request.
+func TestAccCloudBackup_unknownCredential(t *testing.T) {
+	name := fmt.Sprintf("tf-acc-cb-%d", acctest.ShortSuffix())
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudBackupDestroy(resourceName),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccCloudBackupConfigBasic(credID, bucket, path, password),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PostApplyPostRefresh: []plancheck.PlanCheck{
-						plancheck.ExpectEmptyPlan(),
-					},
-				},
-				Check: testAccCheckCloudBackupExists(resourceName),
-			},
-			{
-				Config:             testAccCloudBackupConfigBasic(credID, bucket, path, password),
-				Check:              testAccCheckCloudBackupDisappears(resourceName),
-				ExpectNonEmptyPlan: true,
-			},
-		},
+		CheckDestroy:             testAccCheckCloudBackupDestroy,
+		Steps: []resource.TestStep{{
+			Config: fmt.Sprintf(`
+resource "truenas_dataset" "source" {
+  pool = %q
+  name = %q
+}
+
+resource "truenas_cloud_backup" "test" {
+  path            = truenas_dataset.source.mount_point
+  credentials     = 999999
+  attributes_json = jsonencode({ bucket = "acctest", folder = "" })
+  password        = "acctest"
+  keep_last       = 1
+  include         = ["*.txt"]
+}
+`, testAccDatasetPool(), name),
+			ExpectError: regexp.MustCompile(`Invalid\s+credentials`),
+		}},
 	})
 }
 
-// testAccCheckCloudBackupDestroy verifies the cloud_backup is gone
-// from the upstream after Terraform removes it. A green check here on
-// a leaked resource is exactly the failure mode the static
-// TestAcceptanceTestsHaveCheckDestroy invariant exists to flag, and
-// this is the behavioral counterpart that actually verifies the
-// removal happened.
-func testAccCheckCloudBackupDestroy(resourceName string) resource.TestCheckFunc {
-	return func(s *terraform.State) error {
-		rs, ok := s.RootModule().Resources[resourceName]
-		if !ok {
-			return nil
-		}
-		if rs.Primary.ID == "" {
-			return fmt.Errorf("cloud_backup ID not set on %s", resourceName)
-		}
-		id, err := strconv.Atoi(rs.Primary.ID)
-		if err != nil {
-			return fmt.Errorf("cloud_backup ID %q is not numeric: %w", rs.Primary.ID, err)
-		}
-		c, err := acctest.Client()
-		if err != nil {
-			return fmt.Errorf("building API client: %w", err)
-		}
+// testAccCheckCloudBackupDestroy also removes the dataset of the bucket, which
+// outlives it.
+func testAccCheckCloudBackupDestroy(s *terraform.State) error {
+	if err := testAccS3Record(cloudBackupAddress, func(c *wsclient.Client, id int) error {
 		ctx, cancel := acctest.Ctx()
 		defer cancel()
-		_, err = c.GetCloudBackup(ctx, id)
-		if err == nil {
-			return fmt.Errorf("cloud_backup %d still exists upstream after Terraform removed it", id)
-		}
-		if !wsclient.IsNotFound(err) {
-			return fmt.Errorf("unexpected error checking removal of cloud_backup %d: %w", id, err)
-		}
-		return nil
+		return testAccS3Gone(c.GetCloudBackup(ctx, id))
+	})(s); err != nil {
+		return err
 	}
+	return testAccCheckS3BucketDestroy(s)
 }

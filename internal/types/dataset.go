@@ -44,17 +44,17 @@ type DatasetCreateRequest struct {
 
 // DatasetUpdateRequest represents the request body for updating a dataset.
 type DatasetUpdateRequest struct {
-	Compression   string `json:"compression,omitempty"`
-	Atime         string `json:"atime,omitempty"`
-	Deduplication string `json:"deduplication,omitempty"`
-	Quota         int64  `json:"quota,omitempty"`
-	Refquota      int64  `json:"refquota,omitempty"`
-	Comments      string `json:"comments,omitempty"`
-	Sync          string `json:"sync,omitempty"`
-	Snapdir       string `json:"snapdir,omitempty"`
-	Copies        int    `json:"copies,omitempty"`
-	Readonly      string `json:"readonly,omitempty"`
-	RecordSize    string `json:"recordsize,omitempty"`
+	Compression   string  `json:"compression,omitempty"`
+	Atime         string  `json:"atime,omitempty"`
+	Deduplication string  `json:"deduplication,omitempty"`
+	Quota         *int64  `json:"quota,omitempty"`
+	Refquota      *int64  `json:"refquota,omitempty"`
+	Comments      *string `json:"comments,omitempty"`
+	Sync          string  `json:"sync,omitempty"`
+	Snapdir       string  `json:"snapdir,omitempty"`
+	Copies        int     `json:"copies,omitempty"`
+	Readonly      string  `json:"readonly,omitempty"`
+	RecordSize    string  `json:"recordsize,omitempty"`
 }
 
 // DatasetResponse represents the API response for a dataset, where properties are objects.

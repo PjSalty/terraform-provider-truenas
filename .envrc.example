@@ -74,16 +74,11 @@ export TRUENAS_TEST_POOL="tank"
 # ---------------------------------------------------------------------
 # Optional: gated-by-default tests
 # ---------------------------------------------------------------------
-# These tests need extra infrastructure (cloud credentials, ESXi host, etc.)
+# These tests need extra infrastructure (ESXi host, internet access, etc.)
 # so they're opt-in. Uncomment to enable.
 
 # Downloads container images. Uses the test pool for apps if none is set.
 # export TRUENAS_TEST_APPS="1"
-# export TRUENAS_TEST_CLOUD_BACKUP="1"
-# export TRUENAS_TEST_CLOUD_CREDENTIAL_ID="1"
-# export TRUENAS_TEST_CLOUD_BUCKET="my-bucket"
-# export TRUENAS_TEST_CLOUD_PATH="/backup"
-# export TRUENAS_TEST_CLOUD_PASSWORD="restic-password"
 # export TRUENAS_TEST_VMWARE="1"
 # export TRUENAS_TEST_VMWARE_HOST="esxi.example.com"
 # export TRUENAS_TEST_VMWARE_USER="root"

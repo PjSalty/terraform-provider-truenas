@@ -109,7 +109,7 @@ func TestUpdateISCSIExtent(t *testing.T) {
 		return map[string]interface{}{"id": 2, "comment": "updated"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateISCSIExtent(ctx, 2, &types.ISCSIExtentUpdateRequest{Comment: "updated"})
+	r, err := c.UpdateISCSIExtent(ctx, 2, &types.ISCSIExtentUpdateRequest{Comment: strp("updated")})
 	if err != nil {
 		t.Fatalf("UpdateISCSIExtent: %v", err)
 	}

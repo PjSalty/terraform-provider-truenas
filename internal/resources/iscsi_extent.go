@@ -345,8 +345,8 @@ func (r *ISCSIExtentResource) Update(ctx context.Context, req resource.UpdateReq
 	if !plan.RPM.IsNull() {
 		updateReq.RPM = plan.RPM.ValueString()
 	}
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
 
 	extent, err := r.client.UpdateISCSIExtent(ctx, id, updateReq)

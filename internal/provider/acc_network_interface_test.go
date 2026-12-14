@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -438,11 +439,27 @@ func TestAccNetworkInterfaceResource_lag(t *testing.T) {
 	})
 }
 
-// TrueNAS refuses to commit a system without any address. The refused change
-// must not stay staged: the next commit would be refused for the same reason,
-// or would cut the system off.
+// TrueNAS 27.0 refuses to commit a system without any address. The refused
+// change must not stay staged: the next commit would be refused for the same
+// reason, or would cut the system off. 25.10 has the check too, but it never
+// fails there. The system goes off the network, the commit gets no answer, and
+// TrueNAS undoes the change after a minute because nobody confirmed it.
 func TestAccNetworkInterfaceResource_refusedCommit(t *testing.T) {
 	api, spare := testAccInterfaces(t)
+	c, err := testAccClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := testAccCtx()
+	defer cancel()
+	version, err := c.ServerVersion(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusal := `At\s+least\s+one\s+interface\s+must\s+be\s+configured`
+	if !version.AtLeast(27, 0) {
+		refusal = `interface\.commit\s+timed\s+out`
+	}
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy:             testAccInterfaceDestroyed,
@@ -453,9 +470,21 @@ func TestAccNetworkInterfaceResource_refusedCommit(t *testing.T) {
   ipv4_dhcp = false
   ipv6_auto = false
   aliases   = []`, api)),
-				ExpectError: regexp.MustCompile(`(?s)At\s+least\s+one\s+interface\s+must\s+be\s+configured`),
+				ExpectError: regexp.MustCompile(refusal),
 			},
 			{
+				PreConfig: func() {
+					// On 25.10 the system may still be off the network.
+					for end := time.Now().Add(2 * time.Minute); ; time.Sleep(5 * time.Second) {
+						err := testAccInterfacesSettled(nil)
+						if err == nil {
+							return
+						}
+						if time.Now().After(end) {
+							t.Fatal(err)
+						}
+					}
+				},
 				Config: testAccInterface("VLAN", fmt.Sprintf(`
   name                  = "vlan5"
   vlan_parent_interface = %q

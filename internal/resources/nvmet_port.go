@@ -288,18 +288,9 @@ func (r *NVMetPortResource) Update(ctx context.Context, req resource.UpdateReque
 		v := int(plan.AddrTrsvcid.ValueInt64())
 		updateReq.AddrTrsvcid = &v
 	}
-	if !plan.InlineDataSize.IsNull() && !plan.InlineDataSize.IsUnknown() {
-		v := int(plan.InlineDataSize.ValueInt64())
-		updateReq.InlineDataSize = &v
-	}
-	if !plan.MaxQueueSize.IsNull() && !plan.MaxQueueSize.IsUnknown() {
-		v := int(plan.MaxQueueSize.ValueInt64())
-		updateReq.MaxQueueSize = &v
-	}
-	if !plan.PiEnable.IsNull() && !plan.PiEnable.IsUnknown() {
-		v := plan.PiEnable.ValueBool()
-		updateReq.PiEnable = &v
-	}
+	updateReq.InlineDataSize = nullIfUnset(plan.InlineDataSize.ValueInt64Pointer())
+	updateReq.MaxQueueSize = nullIfUnset(plan.MaxQueueSize.ValueInt64Pointer())
+	updateReq.PiEnable = nullIfUnset(plan.PiEnable.ValueBoolPointer())
 	if !plan.Enabled.IsNull() && !plan.Enabled.IsUnknown() {
 		v := plan.Enabled.ValueBool()
 		updateReq.Enabled = &v

@@ -27,7 +27,7 @@ type CronJobCreateRequest struct {
 type CronJobUpdateRequest struct {
 	User        string    `json:"user,omitempty"`
 	Command     string    `json:"command,omitempty"`
-	Description string    `json:"description,omitempty"`
+	Description *string   `json:"description,omitempty"`
 	Enabled     *bool     `json:"enabled,omitempty"`
 	Stdout      *bool     `json:"stdout,omitempty"`
 	Stderr      *bool     `json:"stderr,omitempty"`

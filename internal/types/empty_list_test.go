@@ -2,6 +2,11 @@ package types
 
 import (
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -30,6 +35,53 @@ func TestUpdateRequestsSendEmptyLists(t *testing.T) {
 				t.Errorf("unset %s was sent in %s", tc.key, got)
 			}
 		})
+	}
+}
+
+// Comments and the like can be emptied. With omitempty a plain string cannot,
+// because "" is left out of the request and the server keeps the old text.
+func TestUpdateRequestsCanEmptyTexts(t *testing.T) {
+	texts := map[string]bool{"alias": true, "comment": true, "comments": true, "desc": true, "description": true}
+	files, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, file := range files {
+		if !strings.HasSuffix(file.Name(), ".go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), file.Name(), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(parsed, func(n ast.Node) bool {
+			spec, ok := n.(*ast.TypeSpec)
+			if !ok {
+				return true
+			}
+			body, ok := spec.Type.(*ast.StructType)
+			if !ok || !strings.HasSuffix(spec.Name.Name, "UpdateRequest") {
+				return false
+			}
+			for _, field := range body.Fields.List {
+				if field.Tag == nil {
+					continue
+				}
+				name, options, _ := strings.Cut(reflect.StructTag(strings.Trim(field.Tag.Value, "`")).Get("json"), ",")
+				if !texts[name] {
+					continue
+				}
+				checked++
+				if kind, plain := field.Type.(*ast.Ident); plain && kind.Name == "string" && options == "omitempty" {
+					t.Errorf("%s: %s cannot be emptied, make it a *string", spec.Name.Name, name)
+				}
+			}
+			return false
+		})
+	}
+	if checked < 15 {
+		t.Errorf("found only %d texts, so this test no longer sees the requests", checked)
 	}
 }
 
