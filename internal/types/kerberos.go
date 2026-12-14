@@ -23,11 +23,11 @@ type KerberosRealmCreateRequest struct {
 // KerberosRealmUpdateRequest is the body for PUT
 // /kerberos/realm/id/{id} / kerberos.realm.update.
 type KerberosRealmUpdateRequest struct {
-	Realm         *string   `json:"realm,omitempty"`
-	PrimaryKDC    *string   `json:"primary_kdc,omitempty"`
-	KDC           *[]string `json:"kdc,omitempty"`
-	AdminServer   *[]string `json:"admin_server,omitempty"`
-	KPasswdServer *[]string `json:"kpasswd_server,omitempty"`
+	Realm         *string          `json:"realm,omitempty"`
+	PrimaryKDC    Nullable[string] `json:"primary_kdc,omitzero"`
+	KDC           *[]string        `json:"kdc,omitempty"`
+	AdminServer   *[]string        `json:"admin_server,omitempty"`
+	KPasswdServer *[]string        `json:"kpasswd_server,omitempty"`
 }
 
 // KerberosKeytab represents a Kerberos keytab entry.

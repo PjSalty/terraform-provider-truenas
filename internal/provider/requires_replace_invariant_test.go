@@ -146,6 +146,7 @@ func TestOptionalComputedHasUseStateForUnknown(t *testing.T) {
 	// default behavior is to preserve state when config is null.
 	exclusions := map[string]string{
 		"cronjob.go:description":         "appears in cronjobSchemaV0, the frozen v0 schema used by UpgradeState, historical shape must not be modified or state migration breaks",
+		"nvmet_namespace.go:filesize":    "the server records the size of a file it finds, so a new device_path can change it; keeping the old one in the plan would also send it, as the size of the new file",
 		"system_update.go:auto_download": "appears only in systemUpdateSchemaV0, the frozen v0 schema used by UpgradeState; renamed to autocheck in v1 and the historical shape must not be modified",
 		"system_update.go:train":         "appears only in systemUpdateSchemaV0, the frozen v0 schema used by UpgradeState; trains were replaced by profiles in TrueNAS 27.0 and the historical shape must not be modified",
 	}

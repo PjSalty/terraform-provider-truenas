@@ -70,12 +70,12 @@ type CloudSyncCreateRequest struct {
 
 // CloudSyncUpdateRequest represents the request to update a cloud sync task.
 type CloudSyncUpdateRequest struct {
-	Description  string                 `json:"description,omitempty"`
+	Description  *string                `json:"description,omitempty"`
 	Path         string                 `json:"path,omitempty"`
 	Credentials  int                    `json:"credentials,omitempty"`
 	Direction    string                 `json:"direction,omitempty"`
 	TransferMode string                 `json:"transfer_mode,omitempty"`
 	Schedule     *Schedule              `json:"schedule,omitempty"`
 	Enabled      *bool                  `json:"enabled,omitempty"`
-	Attributes   map[string]interface{} `json:"attributes,omitempty"`
+	Attributes   map[string]interface{} `json:"attributes"`
 }

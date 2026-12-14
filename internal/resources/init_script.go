@@ -272,14 +272,14 @@ func (r *InitScriptResource) Update(ctx context.Context, req resource.UpdateRequ
 		Timeout: int(plan.Timeout.ValueInt64()),
 	}
 
-	if !plan.Command.IsNull() {
-		updateReq.Command = plan.Command.ValueString()
+	if !plan.Command.IsUnknown() {
+		updateReq.Command = plan.Command.ValueStringPointer()
 	}
-	if !plan.Script.IsNull() {
-		updateReq.Script = plan.Script.ValueString()
+	if !plan.Script.IsUnknown() {
+		updateReq.Script = plan.Script.ValueStringPointer()
 	}
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
 
 	script, err := r.client.UpdateInitScript(ctx, id, updateReq)

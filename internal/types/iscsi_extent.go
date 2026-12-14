@@ -73,14 +73,14 @@ type ISCSIExtentCreateRequest struct {
 
 // ISCSIExtentUpdateRequest represents the request to update an iSCSI extent.
 type ISCSIExtentUpdateRequest struct {
-	Name      string `json:"name,omitempty"`
-	Type      string `json:"type,omitempty"`
-	Disk      string `json:"disk,omitempty"`
-	Path      string `json:"path,omitempty"`
-	Filesize  int64  `json:"filesize,omitempty"`
-	Blocksize int    `json:"blocksize,omitempty"`
-	RPM       string `json:"rpm,omitempty"`
-	Enabled   *bool  `json:"enabled,omitempty"`
-	Comment   string `json:"comment,omitempty"`
-	ReadOnly  *bool  `json:"ro,omitempty"`
+	Name      string  `json:"name,omitempty"`
+	Type      string  `json:"type,omitempty"`
+	Disk      string  `json:"disk,omitempty"`
+	Path      string  `json:"path,omitempty"`
+	Filesize  int64   `json:"filesize,omitempty"`
+	Blocksize int     `json:"blocksize,omitempty"`
+	RPM       string  `json:"rpm,omitempty"`
+	Enabled   *bool   `json:"enabled,omitempty"`
+	Comment   *string `json:"comment,omitempty"`
+	ReadOnly  *bool   `json:"ro,omitempty"`
 }

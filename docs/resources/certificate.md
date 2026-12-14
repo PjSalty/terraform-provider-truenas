@@ -128,7 +128,7 @@ The following arguments are supported:
 * `tos` - (Optional) CERTIFICATE_CREATE_ACME only, and required for it. Accept the ACME provider's terms of service.
 * `csr_id` - (Optional) CERTIFICATE_CREATE_ACME only, and required for it. ID of an existing certificate signing request to satisfy, typically another `truenas_certificate` created with CERTIFICATE_CREATE_CSR.
 * `acme_directory_uri` - (Optional) CERTIFICATE_CREATE_ACME only, and required for it. The ACME directory URI, for example `https://acme-v02.api.letsencrypt.org/directory`.
-* `renew_days` - (Optional) CERTIFICATE_CREATE_ACME only. Days before expiry to attempt renewal, between 1 and 30. Defaults to 10 when unset.
+* `renew_days` - (Optional) CERTIFICATE_CREATE_ACME only. Days before expiry to attempt renewal, between 1 and 30. Defaults to 10 when unset. Removing it later keeps the value it had.
 * `dns_mapping` - (Optional) CERTIFICATE_CREATE_ACME only, and required for it. Maps each domain in the CSR to the ID of a `truenas_acme_dns_authenticator` that can complete the DNS-01 challenge for it. Key each `san` entry the way TrueNAS reads it back, with its general-name kind attached (`DNS:app.example.com`), and the `common` name as written. TrueNAS compares the raw keys against the CSR's stored domain list, so a bare `san` name is refused with "not specified in the CSR" unless it is also the common name. Every domain in the CSR must be covered, or the request is refused naming the one that is not.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 

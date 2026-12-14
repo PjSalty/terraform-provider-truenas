@@ -303,8 +303,8 @@ func (r *CronJobResource) Update(ctx context.Context, req resource.UpdateRequest
 		Schedule: schedule,
 	}
 
-	if !plan.Description.IsNull() {
-		updateReq.Description = plan.Description.ValueString()
+	if !plan.Description.IsUnknown() {
+		updateReq.Description = plan.Description.ValueStringPointer()
 	}
 
 	job, err := r.client.UpdateCronJob(ctx, id, updateReq)

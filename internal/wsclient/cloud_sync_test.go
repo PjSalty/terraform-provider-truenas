@@ -109,7 +109,7 @@ func TestUpdateCloudSync(t *testing.T) {
 		return map[string]interface{}{"id": 2, "description": "u"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateCloudSync(ctx, 2, &types.CloudSyncUpdateRequest{Description: "u"})
+	r, err := c.UpdateCloudSync(ctx, 2, &types.CloudSyncUpdateRequest{Description: strp("u")})
 	if err != nil {
 		t.Fatalf("UpdateCloudSync: %v", err)
 	}

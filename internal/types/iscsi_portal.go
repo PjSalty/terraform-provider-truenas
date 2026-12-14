@@ -57,7 +57,7 @@ func (r ISCSIPortalCreateRequest) MarshalJSON() ([]byte, error) {
 // ISCSIPortalUpdateRequest represents the request to update an iSCSI portal.
 type ISCSIPortalUpdateRequest struct {
 	Listen  []ISCSIPortalListen `json:"-"`
-	Comment string              `json:"comment,omitempty"`
+	Comment *string             `json:"comment,omitempty"`
 }
 
 // MarshalJSON emits a body compatible with SCALE 25.10 (see note on
@@ -65,7 +65,7 @@ type ISCSIPortalUpdateRequest struct {
 func (r ISCSIPortalUpdateRequest) MarshalJSON() ([]byte, error) {
 	payload := struct {
 		Listen  []iscsiPortalListenWrite `json:"listen,omitempty"`
-		Comment string                   `json:"comment,omitempty"`
+		Comment *string                  `json:"comment,omitempty"`
 	}{
 		Listen:  toWriteListens(r.Listen),
 		Comment: r.Comment,

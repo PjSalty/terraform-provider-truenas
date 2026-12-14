@@ -17,5 +17,5 @@ type ISCSIInitiatorCreateRequest struct {
 type ISCSIInitiatorUpdateRequest struct {
 	// omitzero, not omitempty: [] clears the list, nil leaves it alone.
 	Initiators []string `json:"initiators,omitzero"`
-	Comment    string   `json:"comment,omitempty"`
+	Comment    *string  `json:"comment,omitempty"`
 }

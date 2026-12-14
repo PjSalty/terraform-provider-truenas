@@ -109,7 +109,7 @@ func TestUpdateISCSITarget(t *testing.T) {
 		return map[string]interface{}{"id": 2, "alias": "new"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateISCSITarget(ctx, 2, &types.ISCSITargetUpdateRequest{Alias: "new"})
+	r, err := c.UpdateISCSITarget(ctx, 2, &types.ISCSITargetUpdateRequest{Alias: types.Value("new")})
 	if err != nil {
 		t.Fatalf("UpdateISCSITarget: %v", err)
 	}

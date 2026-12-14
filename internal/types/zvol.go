@@ -16,9 +16,9 @@ type ZvolCreateRequest struct {
 
 // ZvolUpdateRequest represents the request to update a zvol.
 type ZvolUpdateRequest struct {
-	Volsize        int64  `json:"volsize,omitempty"`
-	Deduplication  string `json:"deduplication,omitempty"`
-	Compression    string `json:"compression,omitempty"`
-	Comments       string `json:"comments,omitempty"`
-	Refreservation *int64 `json:"refreservation,omitempty"`
+	Volsize        int64   `json:"volsize,omitempty"`
+	Deduplication  string  `json:"deduplication,omitempty"`
+	Compression    string  `json:"compression,omitempty"`
+	Comments       *string `json:"comments,omitempty"`
+	Refreservation *int64  `json:"refreservation,omitempty"`
 }

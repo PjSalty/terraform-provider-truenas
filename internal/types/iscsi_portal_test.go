@@ -44,7 +44,7 @@ func TestISCSIPortalCreateRequest_MarshalJSON_emptyListen(t *testing.T) {
 func TestISCSIPortalUpdateRequest_MarshalJSON_dropsPort(t *testing.T) {
 	r := ISCSIPortalUpdateRequest{
 		Listen:  []ISCSIPortalListen{{IP: "10.0.0.1", Port: 3260}},
-		Comment: "updated",
+		Comment: new("updated"),
 	}
 	b, err := json.Marshal(r)
 	if err != nil {
@@ -62,7 +62,7 @@ func TestISCSIPortalUpdateRequest_MarshalJSON_dropsPort(t *testing.T) {
 func TestISCSIPortalUpdateRequest_MarshalJSON_emptyListenOmitted(t *testing.T) {
 	// Empty listen on update should be omitted (omitempty),
 	// allowing a comment-only update.
-	r := ISCSIPortalUpdateRequest{Comment: "comment-only-change"}
+	r := ISCSIPortalUpdateRequest{Comment: new("comment-only-change")}
 	b, err := json.Marshal(r)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)

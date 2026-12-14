@@ -304,8 +304,8 @@ func (r *ZvolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if !plan.Compression.IsNull() {
 		updateReq.Compression = plan.Compression.ValueString()
 	}
-	if !plan.Comments.IsNull() {
-		updateReq.Comments = plan.Comments.ValueString()
+	if !plan.Comments.IsUnknown() && !plan.Comments.Equal(state.Comments) {
+		updateReq.Comments = plan.Comments.ValueStringPointer()
 	}
 	// A changed value is sent, and so is a pinned one whenever volsize
 	// changes: ZFS can rewrite a reservation equal to the automatic one on

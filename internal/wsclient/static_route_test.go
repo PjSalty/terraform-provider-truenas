@@ -121,7 +121,7 @@ func TestUpdateStaticRoute(t *testing.T) {
 		return map[string]interface{}{"id": 12, "description": "updated"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateStaticRoute(ctx, 12, &types.StaticRouteUpdateRequest{Description: "updated"})
+	r, err := c.UpdateStaticRoute(ctx, 12, &types.StaticRouteUpdateRequest{Description: strp("updated")})
 	if err != nil {
 		t.Fatalf("UpdateStaticRoute: %v", err)
 	}

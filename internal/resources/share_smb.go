@@ -491,8 +491,8 @@ func (r *SMBShareResource) Update(ctx context.Context, req resource.UpdateReques
 		Enabled:   &enabled,
 	}
 
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
 	if !plan.Purpose.IsNull() {
 		updateReq.Purpose = plan.Purpose.ValueString()

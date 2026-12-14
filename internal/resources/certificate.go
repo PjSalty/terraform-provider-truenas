@@ -364,7 +364,8 @@ func (r *CertificateResource) Schema(ctx context.Context, _ resource.SchemaReque
 			},
 			"renew_days": schema.Int64Attribute{
 				Description: "CERTIFICATE_CREATE_ACME only. Days before expiry to attempt " +
-					"renewal, between 1 and 30. Defaults to 10 when unset.",
+					"renewal, between 1 and 30. Defaults to 10 when unset. Removing it later keeps " +
+					"the value it had.",
 				Optional: true,
 				Validators: []validator.Int64{
 					int64validator.Between(1, 30),

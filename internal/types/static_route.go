@@ -17,7 +17,7 @@ type StaticRouteCreateRequest struct {
 
 // StaticRouteUpdateRequest represents the request to update a static route.
 type StaticRouteUpdateRequest struct {
-	Destination string `json:"destination,omitempty"`
-	Gateway     string `json:"gateway,omitempty"`
-	Description string `json:"description,omitempty"`
+	Destination string  `json:"destination,omitempty"`
+	Gateway     string  `json:"gateway,omitempty"`
+	Description *string `json:"description,omitempty"`
 }

@@ -29,11 +29,11 @@ type InitScriptCreateRequest struct {
 // initshutdownscript.update. All fields are optional; Enabled is a
 // *bool so unset is distinguishable from explicit false on the wire.
 type InitScriptUpdateRequest struct {
-	Type    string `json:"type,omitempty"`
-	Command string `json:"command,omitempty"`
-	Script  string `json:"script,omitempty"`
-	When    string `json:"when,omitempty"`
-	Enabled *bool  `json:"enabled,omitempty"`
-	Timeout int    `json:"timeout,omitempty"`
-	Comment string `json:"comment,omitempty"`
+	Type    string  `json:"type,omitempty"`
+	Command *string `json:"command,omitempty"`
+	Script  *string `json:"script,omitempty"`
+	When    string  `json:"when,omitempty"`
+	Enabled *bool   `json:"enabled,omitempty"`
+	Timeout int     `json:"timeout,omitempty"`
+	Comment *string `json:"comment,omitempty"`
 }

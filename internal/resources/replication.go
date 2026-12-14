@@ -1101,6 +1101,16 @@ func nullIfEmpty(v types.String) truenas.Nullable[string] {
 	}
 }
 
+// nullIfUnset sends null for an argument that is not in the configuration,
+// which puts it back to what TrueNAS does without it. Only for arguments that
+// are not computed: a computed one keeps its value when it is left out.
+func nullIfUnset[T any](v *T) truenas.Nullable[T] {
+	if v == nil {
+		return truenas.Null[T]()
+	}
+	return truenas.Value(*v)
+}
+
 // nullIfZero sends 0 as null, for the same reason.
 func nullIfZero(v types.Int64) truenas.Nullable[int] {
 	switch {

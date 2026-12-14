@@ -65,8 +65,7 @@ func (r *CloudSyncResource) Metadata(_ context.Context, req resource.MetadataReq
 }
 
 func (r *CloudSyncResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = schema.Schema{Blocks: map[string]schema.Block{"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})}, Description: "Manages a cloud sync task on TrueNAS SCALE." + "\n\n" +
-		"**Stability: Beta.** Create/read/update/destroy wire format verified against TrueNAS SCALE 25.10. Full end-to-end run with real cloud credentials has not been observed, TrueNAS probes the provider at create time, so a full cycle requires valid cloud credentials that this project does not have.",
+	resp.Schema = schema.Schema{Blocks: map[string]schema.Block{"timeouts": timeouts.Block(ctx, timeouts.Opts{Create: true, Read: true, Update: true, Delete: true})}, Description: "Manages a cloud sync task on TrueNAS SCALE.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "The numeric ID of the cloud sync task.",
@@ -123,7 +122,8 @@ func (r *CloudSyncResource) Schema(ctx context.Context, _ resource.SchemaRequest
 			"attributes_json": schema.StringAttribute{
 				Description: "JSON-encoded provider-specific attributes (e.g. " +
 					"`{\"bucket\":\"my-bucket\",\"folder\":\"/backups\"}`). " +
-					"Exact keys depend on the cloud credential type.",
+					"Exact keys depend on the cloud credential type. All of them need `folder`, " +
+					"and those with buckets need `bucket`.",
 				Optional: true,
 				Computed: true,
 				Default:  stringdefault.StaticString("{}"),
@@ -339,8 +339,8 @@ func (r *CloudSyncResource) Update(ctx context.Context, req resource.UpdateReque
 		}
 	}
 
-	if !plan.Description.IsNull() {
-		updateReq.Description = plan.Description.ValueString()
+	if !plan.Description.IsUnknown() {
+		updateReq.Description = plan.Description.ValueStringPointer()
 	}
 
 	cs, err := r.client.UpdateCloudSync(ctx, id, updateReq)

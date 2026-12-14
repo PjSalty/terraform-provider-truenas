@@ -218,8 +218,8 @@ func (r *StaticRouteResource) Update(ctx context.Context, req resource.UpdateReq
 		Gateway:     plan.Gateway.ValueString(),
 	}
 
-	if !plan.Description.IsNull() {
-		updateReq.Description = plan.Description.ValueString()
+	if !plan.Description.IsUnknown() {
+		updateReq.Description = plan.Description.ValueStringPointer()
 	}
 
 	route, err := r.client.UpdateStaticRoute(ctx, id, updateReq)

@@ -109,7 +109,7 @@ func TestUpdateISCSIInitiator(t *testing.T) {
 		return map[string]interface{}{"id": 2, "comment": "updated"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateISCSIInitiator(ctx, 2, &types.ISCSIInitiatorUpdateRequest{Comment: "updated"})
+	r, err := c.UpdateISCSIInitiator(ctx, 2, &types.ISCSIInitiatorUpdateRequest{Comment: strp("updated")})
 	if err != nil {
 		t.Fatalf("UpdateISCSIInitiator: %v", err)
 	}

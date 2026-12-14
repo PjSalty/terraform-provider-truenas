@@ -111,7 +111,7 @@ func TestUpdateISCSIPortal(t *testing.T) {
 		return map[string]interface{}{"id": 2, "comment": "updated"}, nil
 	})
 	c, _ := ts.NewClient(ctx)
-	r, err := c.UpdateISCSIPortal(ctx, 2, &types.ISCSIPortalUpdateRequest{Comment: "updated"})
+	r, err := c.UpdateISCSIPortal(ctx, 2, &types.ISCSIPortalUpdateRequest{Comment: strp("updated")})
 	if err != nil {
 		t.Fatalf("UpdateISCSIPortal: %v", err)
 	}

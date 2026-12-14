@@ -216,8 +216,8 @@ func (r *ISCSIInitiatorResource) Update(ctx context.Context, req resource.Update
 		updateReq.Initiators = initiators
 	}
 
-	if !plan.Comment.IsNull() {
-		updateReq.Comment = plan.Comment.ValueString()
+	if !plan.Comment.IsUnknown() {
+		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
 
 	initiator, err := r.client.UpdateISCSIInitiator(ctx, id, updateReq)

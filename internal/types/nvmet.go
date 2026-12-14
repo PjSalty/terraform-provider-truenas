@@ -56,12 +56,12 @@ type NVMetHostCreateRequest struct {
 
 // NVMetHostUpdateRequest represents the request to update an NVMe-oF host.
 type NVMetHostUpdateRequest struct {
-	Hostnqn       *string `json:"hostnqn,omitempty"`
-	Description   *string `json:"description,omitempty"`
-	DhchapKey     *string `json:"dhchap_key,omitempty"`
-	DhchapCtrlKey *string `json:"dhchap_ctrl_key,omitempty"`
-	DhchapDhgroup *string `json:"dhchap_dhgroup,omitempty"`
-	DhchapHash    *string `json:"dhchap_hash,omitempty"`
+	Hostnqn       *string          `json:"hostnqn,omitempty"`
+	Description   *string          `json:"description,omitempty"`
+	DhchapKey     Nullable[string] `json:"dhchap_key,omitzero"`
+	DhchapCtrlKey Nullable[string] `json:"dhchap_ctrl_key,omitzero"`
+	DhchapDhgroup Nullable[string] `json:"dhchap_dhgroup,omitzero"`
+	DhchapHash    *string          `json:"dhchap_hash,omitempty"`
 }
 
 // =============================================================================
@@ -94,13 +94,13 @@ type NVMetSubsysCreateRequest struct {
 
 // NVMetSubsysUpdateRequest represents the request to update an NVMe-oF subsystem.
 type NVMetSubsysUpdateRequest struct {
-	Name         *string `json:"name,omitempty"`
-	Subnqn       *string `json:"subnqn,omitempty"`
-	AllowAnyHost *bool   `json:"allow_any_host,omitempty"`
-	PiEnable     *bool   `json:"pi_enable,omitempty"`
-	QidMax       *int    `json:"qid_max,omitempty"`
-	IeeeOui      *string `json:"ieee_oui,omitempty"`
-	Ana          *bool   `json:"ana,omitempty"`
+	Name         *string          `json:"name,omitempty"`
+	Subnqn       *string          `json:"subnqn,omitempty"`
+	AllowAnyHost *bool            `json:"allow_any_host,omitempty"`
+	PiEnable     Nullable[bool]   `json:"pi_enable,omitzero"`
+	QidMax       Nullable[int64]  `json:"qid_max,omitzero"`
+	IeeeOui      Nullable[string] `json:"ieee_oui,omitzero"`
+	Ana          Nullable[bool]   `json:"ana,omitzero"`
 }
 
 // =============================================================================
@@ -154,13 +154,13 @@ type NVMetPortCreateRequest struct {
 
 // NVMetPortUpdateRequest represents the request to update an NVMe-oF port.
 type NVMetPortUpdateRequest struct {
-	AddrTrtype     *string `json:"addr_trtype,omitempty"`
-	AddrTraddr     *string `json:"addr_traddr,omitempty"`
-	AddrTrsvcid    *int    `json:"addr_trsvcid,omitempty"`
-	InlineDataSize *int    `json:"inline_data_size,omitempty"`
-	MaxQueueSize   *int    `json:"max_queue_size,omitempty"`
-	PiEnable       *bool   `json:"pi_enable,omitempty"`
-	Enabled        *bool   `json:"enabled,omitempty"`
+	AddrTrtype     *string         `json:"addr_trtype,omitempty"`
+	AddrTraddr     *string         `json:"addr_traddr,omitempty"`
+	AddrTrsvcid    *int            `json:"addr_trsvcid,omitempty"`
+	InlineDataSize Nullable[int64] `json:"inline_data_size,omitzero"`
+	MaxQueueSize   Nullable[int64] `json:"max_queue_size,omitzero"`
+	PiEnable       Nullable[bool]  `json:"pi_enable,omitzero"`
+	Enabled        *bool           `json:"enabled,omitempty"`
 }
 
 // =============================================================================

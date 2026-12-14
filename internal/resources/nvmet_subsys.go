@@ -287,22 +287,10 @@ func (r *NVMetSubsysResource) Update(ctx context.Context, req resource.UpdateReq
 		v := plan.AllowAnyHost.ValueBool()
 		updateReq.AllowAnyHost = &v
 	}
-	if !plan.PiEnable.IsNull() && !plan.PiEnable.IsUnknown() {
-		v := plan.PiEnable.ValueBool()
-		updateReq.PiEnable = &v
-	}
-	if !plan.QidMax.IsNull() && !plan.QidMax.IsUnknown() {
-		v := int(plan.QidMax.ValueInt64())
-		updateReq.QidMax = &v
-	}
-	if !plan.IeeeOui.IsNull() && !plan.IeeeOui.IsUnknown() {
-		v := plan.IeeeOui.ValueString()
-		updateReq.IeeeOui = &v
-	}
-	if !plan.Ana.IsNull() && !plan.Ana.IsUnknown() {
-		v := plan.Ana.ValueBool()
-		updateReq.Ana = &v
-	}
+	updateReq.PiEnable = nullIfUnset(plan.PiEnable.ValueBoolPointer())
+	updateReq.QidMax = nullIfUnset(plan.QidMax.ValueInt64Pointer())
+	updateReq.IeeeOui = nullIfUnset(plan.IeeeOui.ValueStringPointer())
+	updateReq.Ana = nullIfUnset(plan.Ana.ValueBoolPointer())
 
 	subsys, err := r.client.UpdateNVMetSubsys(ctx, id, updateReq)
 	if err != nil {
