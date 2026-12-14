@@ -427,7 +427,7 @@ need something the test cannot create:
 | `TRUENAS_TEST_APPS=1` | internet access for container images. `TRUENAS_TEST_CATALOG_APP` names another catalog app than `syncthing` |
 | `TRUENAS_TEST_IFACE` | a spare network interface, by name or MAC address, that is not the way to the API. The tests **change its settings and remove them**. If TrueNAS has no saved interface yet, they save DHCP on the one that leads to the API |
 | `TRUENAS_TEST_KMIP` | a KMIP server, and a box whose key management may change |
-| `TRUENAS_TEST_VMWARE`, `TRUENAS_TEST_CLOUD_*`, `TRUENAS_TEST_AD` | the external service |
+| `TRUENAS_TEST_VMWARE`, `TRUENAS_TEST_AD` | the external service |
 
 The [throwaway test box](scripts/README.md#a-throwaway-test-box) has the disks
 and the spare interface, and runs the apps.

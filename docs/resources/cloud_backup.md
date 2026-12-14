@@ -9,6 +9,10 @@ description: |-
 
 Manages a cloud backup (restic) task on TrueNAS SCALE.
 
+Creating or changing a task opens the restic repository, so the credential and
+the password have to work at that moment. TrueNAS creates the bucket and the
+repository if they do not exist. Destroying the resource keeps both.
+
 Managed attributes map directly to the TrueNAS SCALE API. Changes are applied
 via the JSON-RPC endpoint on the target system; mutations that cannot be
 represented in-place force a resource replacement as noted below.
@@ -18,9 +22,19 @@ represented in-place force a resource replacement as noted below.
 ### Basic
 
 ```terraform
+resource "truenas_cloudsync_credential" "offsite" {
+  name          = "offsite"
+  provider_type = "S3"
+  provider_attributes_json = jsonencode({
+    access_key_id     = var.s3_access_key_id
+    secret_access_key = var.s3_secret_access_key
+    region            = "us-east-1"
+  })
+}
+
 resource "truenas_cloud_backup" "example" {
   path        = "/mnt/tank/backup"
-  credentials = 1 # numeric ID of a cloud credential
+  credentials = tonumber(truenas_cloudsync_credential.offsite.id)
   password    = "restic-repo-password"
   keep_last   = 30
   enabled     = true
@@ -39,8 +53,8 @@ The following arguments are supported:
 
 * `path` - (Required) Local path to back up (must begin with /mnt or /dev/zvol).
 * `credentials` - (Required) ID of the cloud credential to use for this task.
-* `attributes_json` - (Required) Provider-specific attributes as a JSON object (e.g. jsonencode({bucket="b", region="us-east-1"})).
-* `password` - (Required) Password for the remote restic repository. Marked sensitive.
+* `attributes_json` - (Required) Provider-specific attributes as a JSON object (e.g. jsonencode({bucket="b", folder="a"})). All providers need `folder`, and those with buckets need `bucket`.
+* `password` - (Required) Password for the remote restic repository. TrueNAS refuses one that does not open an existing repository, so it cannot be changed here. Marked sensitive.
 * `keep_last` - (Required) How many of the most recent backup snapshots to keep after each backup.
 * `description` - (Optional) Human-readable name for the backup task. Default: ``.
 * `pre_script` - (Optional) Bash script to run immediately before each backup. Default: ``.

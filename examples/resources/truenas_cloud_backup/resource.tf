@@ -1,6 +1,16 @@
+resource "truenas_cloudsync_credential" "offsite" {
+  name          = "offsite"
+  provider_type = "S3"
+  provider_attributes_json = jsonencode({
+    access_key_id     = var.s3_access_key_id
+    secret_access_key = var.s3_secret_access_key
+    region            = "us-east-1"
+  })
+}
+
 resource "truenas_cloud_backup" "example" {
   path        = "/mnt/tank/backup"
-  credentials = 1 # numeric ID of a cloud credential
+  credentials = tonumber(truenas_cloudsync_credential.offsite.id)
   password    = "restic-repo-password"
   keep_last   = 30
   enabled     = true

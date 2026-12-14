@@ -74,6 +74,8 @@ var allowedIgnoreFields = map[string]string{
 	"snmp_config_test.go::v3_password":        "SNMPv3 auth password: write-only; never returned",
 	"snmp_config_test.go::v3_privpassphrase":  "SNMPv3 priv passphrase: write-only; never returned",
 	"cloud_backup_test.go::password":          "restic repo password: write-only; never returned",
+	"cloud_backup_test.go::attributes_json":   "an import reads every attribute TrueNAS stores, the configuration has the ones that were set",
+	"cloud_sync_test.go::attributes_json":     "an import reads every attribute TrueNAS stores, the configuration has the ones that were set",
 	"vmware_test.go::password":                "vCenter password: write-only; never returned",
 	"ssh_config_test.go::weak_ciphers":        "list serialised inconsistently between create and read; raised upstream",
 

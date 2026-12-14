@@ -1,7 +1,17 @@
+resource "truenas_cloudsync_credential" "offsite" {
+  name          = "offsite"
+  provider_type = "S3"
+  provider_attributes_json = jsonencode({
+    access_key_id     = var.s3_access_key_id
+    secret_access_key = var.s3_secret_access_key
+    region            = "us-east-1"
+  })
+}
+
 resource "truenas_cloud_sync" "example" {
   description   = "Offsite backup to S3"
   path          = "/mnt/tank/backup"
-  credentials   = 1 # ID of a cloud credential keychain entry
+  credentials   = tonumber(truenas_cloudsync_credential.offsite.id)
   direction     = "PUSH"
   transfer_mode = "SYNC"
   enabled       = true

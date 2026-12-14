@@ -82,8 +82,7 @@ func (r *CloudBackupResource) Metadata(_ context.Context, req resource.MetadataR
 
 func (r *CloudBackupResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manages a cloud backup (restic) task on TrueNAS SCALE." + "\n\n" +
-			"**Stability: Beta.** Create/read/update/destroy wire format verified against TrueNAS SCALE 25.10. Full end-to-end run with real cloud credentials has not been observed.",
+		Description: "Manages a cloud backup (restic) task on TrueNAS SCALE.",
 		Blocks: map[string]schema.Block{
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{
 				Create: true,
@@ -127,8 +126,9 @@ func (r *CloudBackupResource) Schema(ctx context.Context, _ resource.SchemaReque
 				},
 			},
 			"attributes_json": schema.StringAttribute{
-				Description: "Provider-specific attributes as a JSON object (e.g. jsonencode({bucket=\"b\", region=\"us-east-1\"})).",
-				Required:    true,
+				Description: "Provider-specific attributes as a JSON object (e.g. jsonencode({bucket=\"b\", folder=\"a\"})). " +
+					"All providers need `folder`, and those with buckets need `bucket`.",
+				Required: true,
 			},
 			"pre_script": schema.StringAttribute{
 				Description: "Bash script to run immediately before each backup.",
@@ -171,9 +171,10 @@ func (r *CloudBackupResource) Schema(ctx context.Context, _ resource.SchemaReque
 				Default:     booldefault.StaticBool(true),
 			},
 			"password": schema.StringAttribute{
-				Description: "Password for the remote restic repository.",
-				Required:    true,
-				Sensitive:   true,
+				Description: "Password for the remote restic repository. TrueNAS refuses one that does not open " +
+					"an existing repository, so it cannot be changed here.",
+				Required:  true,
+				Sensitive: true,
 				// An empty password is not a password. Without this the
 				// empty string reaches the API and comes back as a generic
 				// middleware validation error naming nothing useful.
@@ -413,16 +414,11 @@ func (r *CloudBackupResource) Update(ctx context.Context, req resource.UpdateReq
 		},
 	}
 
-	if !plan.Include.IsNull() && !plan.Include.IsUnknown() {
-		var include []string
-		resp.Diagnostics.Append(plan.Include.ElementsAs(ctx, &include, false)...)
-		updateReq.Include = &include
-	}
-	if !plan.Exclude.IsNull() && !plan.Exclude.IsUnknown() {
-		var exclude []string
-		resp.Diagnostics.Append(plan.Exclude.ElementsAs(ctx, &exclude, false)...)
-		updateReq.Exclude = &exclude
-	}
+	// Both are always sent: without them TrueNAS would keep the lists of an
+	// argument that was taken out of the configuration.
+	include := privilegeListToStringSlice(ctx, plan.Include, &resp.Diagnostics)
+	exclude := privilegeListToStringSlice(ctx, plan.Exclude, &resp.Diagnostics)
+	updateReq.Include, updateReq.Exclude = &include, &exclude
 
 	cb, err := r.client.UpdateCloudBackup(ctx, id, updateReq)
 	if err != nil {
@@ -525,20 +521,21 @@ func (r *CloudBackupResource) mapResponseToModel(ctx context.Context, cb *truena
 	model.ScheduleMonth = types.StringValue(cb.Schedule.Month)
 	model.ScheduleDow = types.StringValue(cb.Schedule.Dow)
 
-	if cb.Include != nil {
-		list, diags := types.ListValueFrom(ctx, types.StringType, cb.Include)
-		if !diags.HasError() {
-			model.Include = list
-		}
-	}
-	if cb.Exclude != nil {
-		list, diags := types.ListValueFrom(ctx, types.StringType, cb.Exclude)
-		if !diags.HasError() {
-			model.Exclude = list
-		}
-	}
+	model.Include = listUnlessLeftOut(ctx, cb.Include, model.Include)
+	model.Exclude = listUnlessLeftOut(ctx, cb.Exclude, model.Exclude)
 
 	_ = int64default.StaticInt64 // keep import
+}
+
+// listUnlessLeftOut maps a list that TrueNAS reports as empty when the argument
+// was left out. Terraform tells the two apart, so null stays null.
+func listUnlessLeftOut(ctx context.Context, items []string, prior types.List) types.List {
+	if len(items) == 0 && prior.IsNull() {
+		return types.ListNull(types.StringType)
+	}
+	// A list of strings always converts. append turns a nil slice into [].
+	list, _ := types.ListValueFrom(ctx, types.StringType, append([]string{}, items...))
+	return list
 }
 
 // extractCredentialsID handles both int and expanded object shapes from the API.

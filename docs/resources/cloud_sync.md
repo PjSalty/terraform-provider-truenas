@@ -9,6 +9,10 @@ description: |-
 
 Manages a cloud sync task on TrueNAS SCALE.
 
+For an S3 credential without a `region`, TrueNAS asks the provider for the
+region of the bucket when the task is created or changed, so the credential has
+to work at that moment.
+
 Managed attributes map directly to the TrueNAS SCALE API. Changes are applied
 via the JSON-RPC endpoint on the target system; mutations that cannot be
 represented in-place force a resource replacement as noted below.
@@ -18,10 +22,20 @@ represented in-place force a resource replacement as noted below.
 ### Basic
 
 ```terraform
+resource "truenas_cloudsync_credential" "offsite" {
+  name          = "offsite"
+  provider_type = "S3"
+  provider_attributes_json = jsonencode({
+    access_key_id     = var.s3_access_key_id
+    secret_access_key = var.s3_secret_access_key
+    region            = "us-east-1"
+  })
+}
+
 resource "truenas_cloud_sync" "example" {
   description   = "Offsite backup to S3"
   path          = "/mnt/tank/backup"
-  credentials   = 1 # ID of a cloud credential keychain entry
+  credentials   = tonumber(truenas_cloudsync_credential.offsite.id)
   direction     = "PUSH"
   transfer_mode = "SYNC"
   enabled       = true
@@ -44,7 +58,7 @@ The following arguments are supported:
 * `transfer_mode` - (Required) Transfer mode: SYNC, COPY, or MOVE. Valid values: `SYNC`, `COPY`, `MOVE`.
 * `description` - (Optional) A description for the cloud sync task.
 * `enabled` - (Optional) Whether the cloud sync task is enabled. Default: `true`.
-* `attributes_json` - (Optional) JSON-encoded provider-specific attributes (e.g. `{"bucket":"my-bucket","folder":"/backups"}`). Exact keys depend on the cloud credential type. Default: `{}`.
+* `attributes_json` - (Optional) JSON-encoded provider-specific attributes (e.g. `{"bucket":"my-bucket","folder":"/backups"}`). Exact keys depend on the cloud credential type. All of them need `folder`, and those with buckets need `bucket`. Default: `{}`.
 * `schedule_minute` - (Optional) Cron schedule minute field. Default: `0`.
 * `schedule_hour` - (Optional) Cron schedule hour field. Default: `0`.
 * `schedule_dom` - (Optional) Cron schedule day-of-month field. Default: `*`.
