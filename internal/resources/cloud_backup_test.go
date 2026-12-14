@@ -90,7 +90,7 @@ func TestAccCloudBackup_update(t *testing.T) {
 			},
 			{
 				Config:      testAccCloudBackup(name, "acctest-two", `  keep_last = 6`),
-				ExpectError: regexp.MustCompile(`wrong\s+password`),
+				ExpectError: regexp.MustCompile(`cloud_backup_update\.password:`),
 			},
 			{
 				Config: testAccCloudBackup(name, "acctest-one", `
@@ -162,7 +162,7 @@ resource "truenas_cloud_backup" "test" {
   include         = ["*.txt"]
 }
 `, testAccDatasetPool(), name),
-			ExpectError: regexp.MustCompile(`Invalid\s+credentials`),
+			ExpectError: regexp.MustCompile(`cloud_backup_create\.credentials:`),
 		}},
 	})
 }

@@ -126,6 +126,15 @@ func TestRedactMessage(t *testing.T) {
 		{"wrong password agent007", "wrong " + redactedPlaceholder},
 		{"wrong password length1", "wrong " + redactedPlaceholder},
 		{"max_password_age: 7, password_hash: $6$abc", "max_password_age: 7, " + redactedPlaceholder},
+		// The first secret counts, whichever word introduces it.
+		{"bad api_key: abc123, password: x", "bad " + redactedPlaceholder},
+		{"bad token=abc123 for this credential", "bad " + redactedPlaceholder},
+		// Ⱥ grows by a byte in lower case.
+		{"ȺȺȺȺȺȺȺȺ token abc123", "ȺȺȺȺȺȺȺȺ " + redactedPlaceholder},
+		// The name of the argument says what to fix. The text after it may quote the value.
+		{"[EINVAL] user_create.password: 'hunter2' is too short", "[EINVAL] user_create.password: " + redactedPlaceholder},
+		{"[EINVAL] user_create.name: taken\n[EINVAL] user_create.api_key: abc123", "[EINVAL] user_create.name: taken\n[EINVAL] user_create.api_key: " + redactedPlaceholder},
+		{"[EINVAL] user_create.name: the token abc123: is bad", "[EINVAL] user_create.name: the " + redactedPlaceholder},
 	}
 	for _, tt := range cases {
 		t.Run(tt.in, func(t *testing.T) {
