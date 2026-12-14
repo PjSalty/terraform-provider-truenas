@@ -510,9 +510,6 @@ func (r *SMBShareResource) Update(ctx context.Context, req resource.UpdateReques
 			resp.Diagnostics.AddError("Error Updating SMB Share", err.Error())
 			return
 		}
-		if updateReq.Options == nil {
-			updateReq.Options = &truenas.SMBShareOptions{}
-		}
 		if plan.Purpose.Equal(state.Purpose) {
 			current, err := r.client.GetSMBShare(ctx, id)
 			if err != nil {
@@ -522,9 +519,14 @@ func (r *SMBShareResource) Update(ctx context.Context, req resource.UpdateReques
 				)
 				return
 			}
-			if current.Options != nil {
+			if updateReq.Options == nil {
+				updateReq.Options = current.Options
+			} else if current.Options != nil {
 				updateReq.Options.SMBLegacyOptions = current.Options.SMBLegacyOptions
 			}
+		}
+		if updateReq.Options == nil {
+			updateReq.Options = &truenas.SMBShareOptions{}
 		}
 	}
 

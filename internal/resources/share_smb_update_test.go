@@ -40,6 +40,11 @@ func TestSMBShareResource_Update_options(t *testing.T) {
 		"streams": true, "durablehandle": false, "shadowcopy": true, "fsrvp": true, "home": true, "acl": false, "afp": true,
 		"timemachine": true, "timemachine_quota": 0, "aapl_name_mangling": false, "vuid": nil, "auxsmbconf": "a = b",
 	}
+	kept := map[string]interface{}{
+		"hostsallow": []interface{}{}, "hostsdeny": []interface{}{}, "recyclebin": true, "path_suffix": "%U", "guestok": true,
+		"streams": true, "durablehandle": false, "shadowcopy": true, "fsrvp": true, "home": true, "acl": false, "afp": true,
+		"timemachine": true, "timemachine_quota": float64(0), "aapl_name_mangling": false, "auxsmbconf": "a = b",
+	}
 	for _, tc := range []struct {
 		name                   string
 		oldPurpose, newPurpose string
@@ -53,6 +58,7 @@ func TestSMBShareResource_Update_options(t *testing.T) {
 			"streams": true, "durablehandle": false, "shadowcopy": true, "fsrvp": true, "home": true, "acl": false, "afp": true,
 			"timemachine": true, "auxsmbconf": "a = b",
 		}},
+		{"options that the state does not have", "LEGACY_SHARE", "LEGACY_SHARE", types.ObjectNull(smbOptionAttrTypes), types.ObjectUnknown(smbOptionAttrTypes), "LEGACY_SHARE", kept},
 		{"the purpose", "LEGACY_SHARE", "DEFAULT_SHARE", open, limited, "DEFAULT_SHARE", map[string]interface{}{"hostsallow": []interface{}{"10.0.0.1"}}},
 		{"the purpose, without options", "LEGACY_SHARE", "DEFAULT_SHARE", none, types.ObjectUnknown(smbOptionAttrTypes), "DEFAULT_SHARE", map[string]interface{}{}},
 	} {

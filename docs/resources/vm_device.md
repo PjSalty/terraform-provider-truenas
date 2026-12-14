@@ -56,7 +56,7 @@ The following arguments are supported:
 
 * `vm` - (Required) The ID of the VM this device is attached to.
 * `dtype` - (Required) The device type. Changing this forces replacement. Valid values: `DISK`, `NIC`, `CDROM`, `DISPLAY`, `RAW`, `PCI`, `USB`, `ISCSI_DISK`.
-* `attributes` - (Required) Type-specific device attributes as string values. For example DISK uses path, type (AHCI/VIRTIO), iotype; NIC uses type, mac, nic_attach; DISPLAY uses resolution, bind, port, password, web; CDROM uses path; RAW uses path, type, size; PCI uses pptdev; USB uses controller_type, usb.
+* `attributes` - (Required) Type-specific device attributes as string values. For example DISK uses path, type (AHCI/VIRTIO), iotype; NIC uses type, mac, nic_attach; DISPLAY uses resolution, bind, port, password, web; CDROM uses path; RAW uses path, type, size; PCI uses pptdev; USB uses controller_type and either device or usb, which is `jsonencode({ vendor_id = "0x1d6b", product_id = "0x0002" })`.
 * `order` - (Optional) Device order on the VM's bus. Optional.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 

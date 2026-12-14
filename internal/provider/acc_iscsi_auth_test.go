@@ -150,7 +150,8 @@ resource "truenas_iscsi_auth" "test" {
 }
 
 // A target that stops asking for a login lets go of it, so that the login can
-// be destroyed in the same apply.
+// be destroyed in the same apply. Terraform destroys a removed resource before
+// it updates those that used it, and create_before_destroy turns that around.
 func TestAccISCSITargetResource_loginRemoved(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip(skipMsg)
@@ -181,6 +182,9 @@ resource "truenas_iscsi_auth" "test" {
   tag    = %d
   user   = "acctest"
   secret = "secretpass1234"
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 `, 1000+suffix%1000), `
     auth_method = "CHAP"

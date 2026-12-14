@@ -2,6 +2,7 @@ package resources
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -114,7 +115,8 @@ func (r *VMDeviceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 				Description: "Type-specific device attributes as string values. " +
 					"For example DISK uses path, type (AHCI/VIRTIO), iotype; NIC uses type, mac, nic_attach; " +
 					"DISPLAY uses resolution, bind, port, password, web; CDROM uses path; " +
-					"RAW uses path, type, size; PCI uses pptdev; USB uses controller_type, usb. " +
+					"RAW uses path, type, size; PCI uses pptdev; USB uses controller_type and either device or usb, " +
+					"which is jsonencode({ vendor_id = \"0x1d6b\", product_id = \"0x0002\" }). " +
 					"DISPLAY devices may contain a VNC/SPICE password, marked sensitive.",
 				Required:    true,
 				Sensitive:   true,
@@ -160,6 +162,11 @@ func vmDeviceAttrsToAPI(ctx context.Context, dtype string, tfMap types.Map) map[
 		// These are text, even when they are all digits.
 		if k == "password" || k == "serial" || k == "mac" {
 			attrs[k] = v
+			continue
+		}
+		// The one object. The map holds only text, so it is written as JSON.
+		if k == "usb" && json.Valid([]byte(v)) {
+			attrs[k] = json.RawMessage(v)
 			continue
 		}
 		// Coerce simple primitives: true/false -> bool, integer -> int.
@@ -416,7 +423,9 @@ func (r *VMDeviceResource) mapResponseToModel(ctx context.Context, dev *truenas.
 				attrMap[k] = fmt.Sprintf("%v", val)
 			}
 		default:
-			attrMap[k] = fmt.Sprintf("%v", val)
+			// As jsonencode() writes it: no spaces, keys in order.
+			text, _ := json.Marshal(val)
+			attrMap[k] = string(text)
 		}
 	}
 

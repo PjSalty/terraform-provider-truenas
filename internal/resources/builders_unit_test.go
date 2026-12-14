@@ -2,12 +2,15 @@ package resources
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	truenas "github.com/PjSalty/terraform-provider-truenas/internal/types"
 )
 
 // Test helpers shared across _unit_test.go files.
@@ -395,6 +398,26 @@ func TestVMDeviceAttrsToAPI(t *testing.T) {
 		}
 		if got := vmDeviceAttrsToAPI(ctx, "DISK", types.MapValueMust(types.StringType, elems)); !reflect.DeepEqual(got, want) {
 			t.Errorf("got %#v, want %#v", got, want)
+		}
+	})
+	t.Run("usb goes out as an object and comes back as it was written", func(t *testing.T) {
+		const usb = `{"product_id":"0x0002","vendor_id":"0x1d6b"}`
+		written := types.MapValueMust(types.StringType, map[string]attr.Value{"usb": types.StringValue(usb)})
+		sent, err := json.Marshal(vmDeviceAttrsToAPI(ctx, "USB", written))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `{"dtype":"USB","usb":` + usb + `}`; string(sent) != want {
+			t.Errorf("sent %s, want %s", sent, want)
+		}
+		dev := &truenas.VMDevice{ID: 1, VM: 1}
+		if err := json.Unmarshal(sent, &dev.Attributes); err != nil {
+			t.Fatal(err)
+		}
+		model := VMDeviceResourceModel{Attributes: written}
+		(&VMDeviceResource{}).mapResponseToModel(ctx, dev, &model)
+		if !model.Attributes.Equal(written) {
+			t.Errorf("read back %s, want %s", model.Attributes, written)
 		}
 	})
 	t.Run("dtype key in map is ignored", func(t *testing.T) {

@@ -126,6 +126,10 @@ func TestRedactMessage(t *testing.T) {
 		{"wrong password agent007", "wrong " + redactedPlaceholder},
 		{"wrong password length1", "wrong " + redactedPlaceholder},
 		{"max_password_age: 7, password_hash: $6$abc", "max_password_age: 7, " + redactedPlaceholder},
+		// Says which targets still use an iSCSI login.
+		{"[EFAULT] Authorized access of 2 is being used by following target(s): 7", "[EFAULT] Authorized access of 2 is being used by following target(s): 7"},
+		{"Authorized access of 2 is being used by token abc123", "Authorized access of 2 is being used by " + redactedPlaceholder},
+		{"Authorized access of hunter2 is being used by", redactedPlaceholder},
 		// The first secret counts, whichever word introduces it.
 		{"bad api_key: abc123, password: x", "bad " + redactedPlaceholder},
 		{"bad token=abc123 for this credential", "bad " + redactedPlaceholder},

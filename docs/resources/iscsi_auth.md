@@ -26,6 +26,35 @@ resource "truenas_iscsi_auth" "example" {
 }
 ```
 
+### Used by a target
+
+TrueNAS refuses to delete the last login with a `tag` while a target uses it, and
+Terraform destroys a removed resource before it updates the ones that used it. With
+`create_before_destroy` Terraform updates the target first, so that the login and its use
+can be removed in one apply. Terraform keeps this setting in the state, so apply it once
+before you remove the login.
+
+```terraform
+resource "truenas_iscsi_auth" "chap" {
+  tag    = 2
+  user   = "chap-user"
+  secret = "Sup3rSecretCHAP!"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "truenas_iscsi_target" "example" {
+  name = "example"
+  groups = [{
+    portal      = tonumber(truenas_iscsi_portal.example.id)
+    auth_method = "CHAP"
+    auth        = truenas_iscsi_auth.chap.tag
+  }]
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:

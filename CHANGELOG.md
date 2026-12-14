@@ -174,9 +174,18 @@ outside Terraform is removed the same way.
   permitted", because the options of the old purpose were sent along. Options
   without a `purpose` were refused as well, and now mean `DEFAULT_SHARE`.
 - `truenas_iscsi_target`: a group that no longer uses CHAP kept the number in
-  `auth`, and TrueNAS then refused to delete that `truenas_iscsi_auth`.
+  `auth`, and TrueNAS then refused to delete that `truenas_iscsi_auth`. To
+  remove both in one apply, the `truenas_iscsi_auth` needs
+  `create_before_destroy`, as its documentation shows now.
 - `truenas_vm_device`: a `password`, `serial` or `mac` of only digits was sent as
-  a number and refused.
+  a number and refused. `usb` was sent as text and refused, so a USB device could
+  be given only by its `device` path. It takes
+  `jsonencode({ vendor_id = "0x1d6b", product_id = "0x0002" })` now.
+- `truenas_kerberos_realm` and `truenas_nvmet_host`: an empty `primary_kdc`,
+  `dhchap_key` or `dhchap_ctrl_key` is an error in the plan. TrueNAS refuses it,
+  so leave the argument out for none.
+- An error about a `truenas_iscsi_auth` that is still in use now says which
+  targets use it. The text was hidden.
 - An error now names the argument that TrueNAS refuses, also when the text after
   it is hidden because it may hold a secret. Before, it read
   "cloud_backup_create.[REDACTED]".
