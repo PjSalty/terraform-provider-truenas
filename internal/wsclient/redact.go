@@ -64,11 +64,16 @@ var sensitiveKeyFragments = []string{
 	// tracked separately.
 }
 
-// passwordRule matches the names of the password rules of truenas_system_security
-// and the way TrueNAS writes about them. They say how a password has to look
-// and hold none, and without them an error could not say which rule is wrong.
-// The word has to end there: "password agent007" is not about an age.
-var passwordRule = regexp.MustCompile(`(?i)password[ _](?:age|complexity|history|lengths?)(?:[^a-z0-9]|$)`)
+// harmlessPhrase matches text with a sensitive fragment that introduces no secret.
+//
+//   - The names of the password rules of truenas_system_security and the way
+//     TrueNAS writes about them. They say how a password has to look and hold
+//     none, and without them an error could not say which rule is wrong. The
+//     word has to end there: "password agent007" is not about an age.
+//   - The refusal to delete an iSCSI login that a target uses. It has only the
+//     ID of the login.
+var harmlessPhrase = regexp.MustCompile(`(?i)password[ _](?:age|complexity|history|lengths?)(?:[^a-z0-9]|$)` +
+	`|authorized access of [0-9]+ is being used by`)
 
 // sensitiveWord finds the first sensitive fragment in a message.
 var sensitiveWord = regexp.MustCompile(`(?i)` + strings.Join(sensitiveKeyFragments, "|"))
@@ -186,8 +191,8 @@ func redactMessage(msg string) string {
 	for _, re := range messageRedactRegexps {
 		msg = re.ReplaceAllString(msg, "${1}"+redactedPlaceholder+"${3}")
 	}
-	word := sensitiveWord.FindStringIndex(passwordRule.ReplaceAllStringFunc(msg, func(rule string) string {
-		return strings.Repeat("-", len(rule))
+	word := sensitiveWord.FindStringIndex(harmlessPhrase.ReplaceAllStringFunc(msg, func(phrase string) string {
+		return strings.Repeat("-", len(phrase))
 	}))
 	if word == nil {
 		return msg
