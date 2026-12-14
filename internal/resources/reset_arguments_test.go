@@ -3,9 +3,12 @@ package resources
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/PjSalty/terraform-provider-truenas/internal/wsclient"
@@ -254,5 +257,29 @@ func TestNVMetNamespaceResource_filesizeComesFromTheServer(t *testing.T) {
 	a := sch.Schema.Attributes["filesize"]
 	if !a.IsOptional() || !a.IsComputed() {
 		t.Errorf("filesize: optional %t, computed %t, want both", a.IsOptional(), a.IsComputed())
+	}
+}
+
+// TrueNAS sets what is missing from a schedule to its default, so an update
+// that is about something else sends the time window too.
+func TestSnapshotTaskResource_Update_sendsTheWindow(t *testing.T) {
+	task := func(lifetime int) map[string]tftypes.Value {
+		return map[string]tftypes.Value{
+			"id": str("1"), "dataset": str("tank"), "lifetime_value": num(int64(lifetime)), "lifetime_unit": str("DAY"),
+			"schedule_minute": str("0"), "schedule_hour": str("*"), "schedule_dom": str("*"), "schedule_month": str("*"), "schedule_dow": str("*"),
+			"schedule_begin": str("09:00"), "schedule_end": str("17:00"),
+		}
+	}
+	schedule := map[string]interface{}{"minute": "0", "hour": "*", "dom": "*", "month": "*", "dow": "*", "begin": "09:00", "end": "17:00"}
+	sent, resp := sentOnUpdate(t, "pool.snapshottask.update",
+		map[string]interface{}{"id": 1, "dataset": "tank", "lifetime_value": 2, "lifetime_unit": "DAY", "schedule": schedule},
+		func(c *wsclient.Client) resource.Resource { return &SnapshotTaskResource{client: c} }, task(1), task(2))
+	if !reflect.DeepEqual(sent["schedule"], schedule) {
+		t.Errorf("sent %v, want %v", sent["schedule"], schedule)
+	}
+	var begin types.String
+	resp.State.GetAttribute(context.Background(), path.Root("schedule_begin"), &begin)
+	if begin.ValueString() != "09:00" {
+		t.Errorf("schedule_begin in the state: %s", begin)
 	}
 }

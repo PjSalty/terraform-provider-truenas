@@ -48,6 +48,7 @@ var (
 // Checking it here turns that into a plan-time failure naming the attribute
 // and the purposes it belongs to. Verified against 26.0-BETA.1.
 const (
+	smbPurposeDefault  = "DEFAULT_SHARE"
 	smbPurposeExternal = "EXTERNAL_SHARE"
 	smbExternalPath    = "EXTERNAL"
 	smbGracePeriodMin  = 60
@@ -230,7 +231,9 @@ func (r *SMBShareResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 				Description: "Purpose-specific settings. TrueNAS models these as a union keyed on `purpose`, " +
 					"so an attribute belonging to a different purpose is rejected rather than ignored; each " +
 					"one below names the purposes that accept it. Omit the block to take the purpose's " +
-					"defaults, except for EXTERNAL_SHARE, which has no usable default and requires remote_path.",
+					"defaults, except for EXTERNAL_SHARE, which has no usable default and requires remote_path. " +
+					"When the purpose changes, an option that is left out keeps its value if the new purpose has " +
+					"it too, and otherwise takes the default.",
 				Optional: true,
 				Computed: true,
 				PlanModifiers: []planmodifier.Object{
@@ -390,6 +393,10 @@ func (r *SMBShareResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	createReq.Options = opts
+	if opts != nil && createReq.Purpose == "" {
+		// TrueNAS takes options only together with a purpose.
+		createReq.Purpose = smbPurposeDefault
+	}
 
 	tflog.Debug(ctx, "Creating SMB share", map[string]interface{}{
 		"name": plan.Name.ValueString(),
@@ -494,15 +501,32 @@ func (r *SMBShareResource) Update(ctx context.Context, req resource.UpdateReques
 	if !plan.Comment.IsUnknown() {
 		updateReq.Comment = plan.Comment.ValueStringPointer()
 	}
-	if !plan.Purpose.IsNull() {
+	// TrueNAS takes purpose and options only together, and replaces options as a
+	// whole: what is missing goes back to its default.
+	if !plan.Purpose.Equal(state.Purpose) || !plan.Options.Equal(state.Options) {
 		updateReq.Purpose = plan.Purpose.ValueString()
+		updateReq.Options, err = smbOptionsFromModel(ctx, plan.Options)
+		if err != nil {
+			resp.Diagnostics.AddError("Error Updating SMB Share", err.Error())
+			return
+		}
+		if updateReq.Options == nil {
+			updateReq.Options = &truenas.SMBShareOptions{}
+		}
+		if plan.Purpose.Equal(state.Purpose) {
+			current, err := r.client.GetSMBShare(ctx, id)
+			if err != nil {
+				resp.Diagnostics.AddError(
+					"Error Updating SMB Share",
+					fmt.Sprintf("Could not read the options of SMB share %d: %s", id, err),
+				)
+				return
+			}
+			if current.Options != nil {
+				updateReq.Options.SMBLegacyOptions = current.Options.SMBLegacyOptions
+			}
+		}
 	}
-	updOpts, optErr := smbOptionsFromModel(ctx, plan.Options)
-	if optErr != nil {
-		resp.Diagnostics.AddError("Error Updating SMB Share", optErr.Error())
-		return
-	}
-	updateReq.Options = updOpts
 
 	share, err := r.client.UpdateSMBShare(ctx, id, updateReq)
 	if err != nil {
@@ -558,12 +582,50 @@ func (r *SMBShareResource) Delete(ctx context.Context, req resource.DeleteReques
 	tflog.Trace(ctx, "Delete SMBShare success")
 }
 
-// ModifyPlan emits a plan-time Warning whenever the plan would
-// destroy this resource, so operators see the destructive intent
-// before running apply. Non-blocking (use destroy_protection for
-// the blocking rail). See internal/planhelpers/destroy_warning.go.
+// ModifyPlan warns before a destroy, and plans the options of a new purpose.
 func (r *SMBShareResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	planhelpers.WarnOnDestroy(ctx, req, resp, "truenas_share_smb")
+	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
+		return
+	}
+
+	var config, plan, state SMBShareResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() || plan.Purpose.IsUnknown() || plan.Purpose.Equal(state.Purpose) {
+		return
+	}
+
+	// An option left out of the configuration is planned with its old value.
+	// Keep that only where the new purpose takes it: an access list set outside
+	// Terraform must not vanish, and an option of the old purpose is refused.
+	purpose := plan.Purpose.ValueString()
+	configured := config.Options.Attributes()
+	for name, v := range plan.Options.Attributes() {
+		if c, ok := configured[name]; ok && !c.IsNull() {
+			continue
+		}
+		taken := slices.Contains(smbOptionPurposes[name], purpose)
+		if name == "aapl_name_mangling" && purpose == "FCP_SHARE" {
+			taken = false // always true there, and false is refused
+		}
+		if taken && !v.IsNull() {
+			continue
+		}
+		var unknown attr.Value
+		switch v.(type) {
+		case types.List:
+			unknown = types.ListUnknown(types.StringType)
+		case types.Bool:
+			unknown = types.BoolUnknown()
+		case types.Int64:
+			unknown = types.Int64Unknown()
+		default:
+			unknown = types.StringUnknown()
+		}
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("options").AtName(name), unknown)...)
+	}
 }
 
 func (r *SMBShareResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -603,7 +665,7 @@ func (r *SMBShareResource) ValidateConfig(ctx context.Context, req resource.Vali
 	}
 
 	// purpose defaults to DEFAULT_SHARE server-side when unset.
-	purpose := "DEFAULT_SHARE"
+	purpose := smbPurposeDefault
 	if !cfg.Purpose.IsNull() && !cfg.Purpose.IsUnknown() && cfg.Purpose.ValueString() != "" {
 		purpose = cfg.Purpose.ValueString()
 	}

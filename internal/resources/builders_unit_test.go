@@ -2,6 +2,7 @@ package resources
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -384,6 +385,16 @@ func TestVMDeviceAttrsToAPI(t *testing.T) {
 		}
 		if attrs["dtype"] != "DISK" {
 			t.Errorf("dtype mismatch")
+		}
+	})
+	t.Run("text of digits stays text", func(t *testing.T) {
+		want := map[string]interface{}{"dtype": "DISK", "password": "12345678", "serial": "00001234", "mac": "525400123456"}
+		elems := map[string]attr.Value{}
+		for k, v := range want {
+			elems[k] = types.StringValue(v.(string))
+		}
+		if got := vmDeviceAttrsToAPI(ctx, "DISK", types.MapValueMust(types.StringType, elems)); !reflect.DeepEqual(got, want) {
+			t.Errorf("got %#v, want %#v", got, want)
 		}
 	})
 	t.Run("dtype key in map is ignored", func(t *testing.T) {

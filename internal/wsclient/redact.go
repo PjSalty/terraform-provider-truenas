@@ -68,7 +68,14 @@ var sensitiveKeyFragments = []string{
 // and the way TrueNAS writes about them. They say how a password has to look
 // and hold none, and without them an error could not say which rule is wrong.
 // The word has to end there: "password agent007" is not about an age.
-var passwordRule = regexp.MustCompile(`password[ _](?:age|complexity|history|lengths?)(?:[^a-z0-9]|$)`)
+var passwordRule = regexp.MustCompile(`(?i)password[ _](?:age|complexity|history|lengths?)(?:[^a-z0-9]|$)`)
+
+// sensitiveWord finds the first sensitive fragment in a message.
+var sensitiveWord = regexp.MustCompile(`(?i)` + strings.Join(sensitiveKeyFragments, "|"))
+
+// refusedArgument matches how TrueNAS names the argument that it refuses:
+// "[EINVAL] user_create.password: ". A name holds no secret.
+var refusedArgument = regexp.MustCompile(`\[E[A-Z0-9]+\] [\w.-]+: `)
 
 // redactedPlaceholder is what replaces a sensitive value.
 const redactedPlaceholder = "[REDACTED]"
@@ -163,8 +170,9 @@ func walkRedact(v interface{}) interface{} {
 	}
 }
 
-// redactMessage scrubs a parsed error message string for substrings of
-// the form `<sensitive-key>=<value>` or `'<sensitive-key>': '<value>'`.
+// redactMessage cuts a parsed error message at the first word that may
+// introduce a secret, such as `<sensitive-key>=<value>` or
+// `'<sensitive-key>': '<value>'`. The name of a refused argument stays.
 // TrueNAS middlewared sometimes echoes offending request fields in
 // validation errors; this catches the common case. Best-effort -
 // key-based body redaction in redactJSONBody is authoritative.
@@ -178,18 +186,17 @@ func redactMessage(msg string) string {
 	for _, re := range messageRedactRegexps {
 		msg = re.ReplaceAllString(msg, "${1}"+redactedPlaceholder+"${3}")
 	}
-	low := passwordRule.ReplaceAllStringFunc(strings.ToLower(msg), func(rule string) string {
+	word := sensitiveWord.FindStringIndex(passwordRule.ReplaceAllStringFunc(msg, func(rule string) string {
 		return strings.Repeat("-", len(rule))
-	})
-	for _, frag := range sensitiveKeyFragments {
-		if !strings.Contains(low, frag) {
-			continue
-		}
-		idx := strings.Index(low, frag)
-		if idx > 0 {
-			return msg[:idx] + redactedPlaceholder
-		}
-		return redactedPlaceholder
+	}))
+	if word == nil {
+		return msg
 	}
-	return msg
+	cut := word[0]
+	for _, name := range refusedArgument.FindAllStringIndex(msg, -1) {
+		if name[0] < cut && cut < name[1] {
+			cut = name[1]
+		}
+	}
+	return msg[:cut] + redactedPlaceholder
 }

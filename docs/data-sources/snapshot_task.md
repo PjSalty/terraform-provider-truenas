@@ -39,8 +39,10 @@ output "snapshot_task_dataset" {
 - `lifetime_value` (Number) Lifetime quantity.
 - `naming_schema` (String) Snapshot naming schema.
 - `recursive` (Boolean) Whether the snapshot is recursive.
+- `schedule_begin` (String) The earliest time of day to take a snapshot.
 - `schedule_dom` (String) Cron day-of-month field.
 - `schedule_dow` (String) Cron day-of-week field.
+- `schedule_end` (String) The latest time of day to take a snapshot.
 - `schedule_hour` (String) Cron hour field.
 - `schedule_minute` (String) Cron minute field.
 - `schedule_month` (String) Cron month field.

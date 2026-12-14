@@ -31,6 +31,8 @@ resource "truenas_snapshot_task" "example" {
   naming_schema   = "auto-%Y-%m-%d_%H-%M"
   schedule_minute = "0"
   schedule_hour   = "*/4"
+  schedule_begin  = "08:00"
+  schedule_end    = "20:00"
   enabled         = true
 }
 ```
@@ -52,6 +54,8 @@ The following arguments are supported:
 * `schedule_dom` - (Optional) Cron schedule day-of-month field. Default: `*`.
 * `schedule_month` - (Optional) Cron schedule month field. Default: `*`.
 * `schedule_dow` - (Optional) Cron schedule day-of-week field. Default: `*`.
+* `schedule_begin` - (Optional) The earliest time of day to take a snapshot, as HH:MM. Left out, it keeps its value, which is `00:00` for a new task.
+* `schedule_end` - (Optional) The latest time of day to take a snapshot, as HH:MM. Left out, it keeps its value, which is `23:59` for a new task.
 * `timeouts` - (Optional) Configuration block for operation timeouts. See [below](#timeouts).
 
 ### Timeouts

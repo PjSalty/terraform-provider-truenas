@@ -148,3 +148,59 @@ resource "truenas_iscsi_auth" "test" {
 		},
 	})
 }
+
+// A target that stops asking for a login lets go of it, so that the login can
+// be destroyed in the same apply.
+func TestAccISCSITargetResource_loginRemoved(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip(skipMsg)
+	}
+	suffix := shortSuffix()
+	config := func(login, group string) string {
+		return fmt.Sprintf(`%s
+resource "truenas_iscsi_portal" "test" {
+  comment = "acctest login"
+  listen  = [{ ip = "0.0.0.0" }]
+}
+
+resource "truenas_iscsi_target" "test" {
+  name = "acctestlogin%d"
+  groups = [{
+    portal = tonumber(truenas_iscsi_portal.test.id)%s
+  }]
+}
+`, login, suffix, group)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config(fmt.Sprintf(`
+resource "truenas_iscsi_auth" "test" {
+  tag    = %d
+  user   = "acctest"
+  secret = "secretpass1234"
+}
+`, 1000+suffix%1000), `
+    auth_method = "CHAP"
+    auth        = truenas_iscsi_auth.test.tag`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckResourceAttrPair("truenas_iscsi_target.test", "groups.0.auth", "truenas_iscsi_auth.test", "tag"),
+			},
+			{
+				Config: config("", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("truenas_iscsi_target.test", plancheck.ResourceActionUpdate),
+						plancheck.ExpectResourceAction("truenas_iscsi_auth.test", plancheck.ResourceActionDestroy),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.TestCheckNoResourceAttr("truenas_iscsi_target.test", "groups.0.auth"),
+			},
+		},
+	})
+}

@@ -11,5 +11,7 @@ resource "truenas_snapshot_task" "example" {
   naming_schema   = "auto-%Y-%m-%d_%H-%M"
   schedule_minute = "0"
   schedule_hour   = "*/4"
+  schedule_begin  = "08:00"
+  schedule_end    = "20:00"
   enabled         = true
 }

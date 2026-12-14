@@ -157,6 +157,11 @@ func vmDeviceAttrsToAPI(ctx context.Context, dtype string, tfMap types.Map) map[
 		if k == "dtype" {
 			continue
 		}
+		// These are text, even when they are all digits.
+		if k == "password" || k == "serial" || k == "mac" {
+			attrs[k] = v
+			continue
+		}
 		// Coerce simple primitives: true/false -> bool, integer -> int.
 		switch v {
 		case "true":

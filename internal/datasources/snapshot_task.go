@@ -35,6 +35,8 @@ type SnapshotTaskDataSourceModel struct {
 	ScheduleDom    types.String `tfsdk:"schedule_dom"`
 	ScheduleMonth  types.String `tfsdk:"schedule_month"`
 	ScheduleDow    types.String `tfsdk:"schedule_dow"`
+	ScheduleBegin  types.String `tfsdk:"schedule_begin"`
+	ScheduleEnd    types.String `tfsdk:"schedule_end"`
 }
 
 func NewSnapshotTaskDataSource() datasource.DataSource {
@@ -63,6 +65,8 @@ func (d *SnapshotTaskDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 			"schedule_dom":    schema.StringAttribute{Description: "Cron day-of-month field.", Computed: true},
 			"schedule_month":  schema.StringAttribute{Description: "Cron month field.", Computed: true},
 			"schedule_dow":    schema.StringAttribute{Description: "Cron day-of-week field.", Computed: true},
+			"schedule_begin":  schema.StringAttribute{Description: "The earliest time of day to take a snapshot.", Computed: true},
+			"schedule_end":    schema.StringAttribute{Description: "The latest time of day to take a snapshot.", Computed: true},
 		},
 	}
 }
@@ -109,6 +113,8 @@ func (d *SnapshotTaskDataSource) Read(ctx context.Context, req datasource.ReadRe
 	config.ScheduleDom = types.StringValue(task.Schedule.Dom)
 	config.ScheduleMonth = types.StringValue(task.Schedule.Month)
 	config.ScheduleDow = types.StringValue(task.Schedule.Dow)
+	config.ScheduleBegin = types.StringValue(task.Schedule.Begin)
+	config.ScheduleEnd = types.StringValue(task.Schedule.End)
 
 	excludes := make([]attr.Value, 0, len(task.Exclude))
 	for _, s := range task.Exclude {

@@ -113,6 +113,9 @@ resource "truenas_snapshot_task" "test" {
   dataset        = "test"
   lifetime_value = 2
   lifetime_unit  = "WEEK"
+  schedule_hour  = "*"
+  schedule_begin = "09:00"
+  schedule_end   = "17:00"
 }
 `,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -128,6 +131,7 @@ resource "truenas_snapshot_task" "test" {
   dataset        = "test"
   lifetime_value = 7
   lifetime_unit  = "DAY"
+  schedule_hour  = "*"
 }
 `,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -141,6 +145,8 @@ resource "truenas_snapshot_task" "test" {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("truenas_snapshot_task.test", "lifetime_value", "7"),
 					resource.TestCheckResourceAttr("truenas_snapshot_task.test", "lifetime_unit", "DAY"),
+					resource.TestCheckResourceAttr("truenas_snapshot_task.test", "schedule_begin", "09:00"),
+					resource.TestCheckResourceAttr("truenas_snapshot_task.test", "schedule_end", "17:00"),
 				),
 			},
 		},

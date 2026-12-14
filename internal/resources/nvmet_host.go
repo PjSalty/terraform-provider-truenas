@@ -84,11 +84,13 @@ func (r *NVMetHostResource) Schema(ctx context.Context, _ resource.SchemaRequest
 				Description: "Secret the host must present when connecting.",
 				Optional:    true,
 				Sensitive:   true,
+				Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"dhchap_ctrl_key": schema.StringAttribute{
 				Description: "Secret TrueNAS will present to the host (bi-directional auth).",
 				Optional:    true,
 				Sensitive:   true,
+				Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
 			},
 			"dhchap_dhgroup": schema.StringAttribute{
 				Description: "Diffie-Hellman group used on top of CHAP (2048-BIT, 3072-BIT, 4096-BIT, 6144-BIT, 8192-BIT).",

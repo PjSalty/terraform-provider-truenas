@@ -176,10 +176,10 @@ func TestSnapshotTaskResource_MapResponseToModel_Cases(t *testing.T) {
 		name string
 		task *truenas.SnapshotTask
 	}{
-		{name: "hourly", task: &truenas.SnapshotTask{ID: 1, Dataset: "tank/data", Recursive: true, Lifetime: 2, LifetimeUnit: "WEEK", NamingSchema: "auto-%Y-%m-%d_%H-%M", Enabled: true, Schedule: truenas.Schedule{Minute: "0", Hour: "*", Dom: "*", Month: "*", Dow: "*"}}},
-		{name: "daily", task: &truenas.SnapshotTask{ID: 2, Dataset: "tank/home", Lifetime: 30, LifetimeUnit: "DAY", NamingSchema: "auto-%Y%m%d", Enabled: true, Schedule: truenas.Schedule{Minute: "0", Hour: "2", Dom: "*", Month: "*", Dow: "*"}}},
-		{name: "allow empty", task: &truenas.SnapshotTask{ID: 3, Dataset: "tank/x", Lifetime: 1, LifetimeUnit: "YEAR", NamingSchema: "auto", AllowEmpty: true, Enabled: true, Schedule: truenas.Schedule{Minute: "0", Hour: "0", Dom: "1", Month: "1", Dow: "*"}}},
-		{name: "disabled", task: &truenas.SnapshotTask{ID: 4, Dataset: "t/d", Lifetime: 1, LifetimeUnit: "HOUR", NamingSchema: "s", Schedule: truenas.Schedule{Minute: "0", Hour: "0", Dom: "*", Month: "*", Dow: "*"}}},
+		{name: "hourly", task: &truenas.SnapshotTask{ID: 1, Dataset: "tank/data", Recursive: true, Lifetime: 2, LifetimeUnit: "WEEK", NamingSchema: "auto-%Y-%m-%d_%H-%M", Enabled: true, Schedule: truenas.TimeSchedule{Minute: "0", Hour: "*", Dom: "*", Month: "*", Dow: "*"}}},
+		{name: "daily", task: &truenas.SnapshotTask{ID: 2, Dataset: "tank/home", Lifetime: 30, LifetimeUnit: "DAY", NamingSchema: "auto-%Y%m%d", Enabled: true, Schedule: truenas.TimeSchedule{Minute: "0", Hour: "2", Dom: "*", Month: "*", Dow: "*"}}},
+		{name: "allow empty", task: &truenas.SnapshotTask{ID: 3, Dataset: "tank/x", Lifetime: 1, LifetimeUnit: "YEAR", NamingSchema: "auto", AllowEmpty: true, Enabled: true, Schedule: truenas.TimeSchedule{Minute: "0", Hour: "0", Dom: "1", Month: "1", Dow: "*"}}},
+		{name: "disabled", task: &truenas.SnapshotTask{ID: 4, Dataset: "t/d", Lifetime: 1, LifetimeUnit: "HOUR", NamingSchema: "s", Schedule: truenas.TimeSchedule{Minute: "0", Hour: "0", Dom: "*", Month: "*", Dow: "*"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
