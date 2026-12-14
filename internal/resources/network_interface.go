@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -98,8 +99,7 @@ func (r *NetworkInterfaceResource) Schema(ctx context.Context, _ resource.Schema
 			"support full create/update/delete. For type=PHYSICAL, create adopts the existing NIC and configures it " +
 			"via interface.update (hardware NICs cannot be created), and destroy removes the resource from state but " +
 			"leaves the live configuration in place because the hardware cannot be deleted. " +
-			"Changes go through a staged commit+checkin workflow which this resource handles automatically." + "\n\n" +
-			"**Stability: Beta.** Import-only verified against TrueNAS SCALE 25.10. Create/update/delete cycles were not live-tested because modifying the active management interface on the test VM risks cutting API access. The schema uses the TrueNAS staged commit/checkin workflow which is handled automatically.",
+			"Changes go through a staged commit+checkin workflow which this resource handles automatically.",
 		Blocks: map[string]schema.Block{
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{
 				Create: true,
@@ -185,15 +185,13 @@ func (r *NetworkInterfaceResource) Schema(ctx context.Context, _ resource.Schema
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							Description: "Address type: INET (IPv4) or INET6 (IPv6).",
+							Description: "Address type: INET (IPv4) or INET6 (IPv6). Taken from the address if left out.",
 							Optional:    true,
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOf("INET", "INET6"),
 							},
-							PlanModifiers: []planmodifier.String{
-								stringplanmodifier.UseStateForUnknown(),
-							},
+							PlanModifiers: []planmodifier.String{addressFamily{}},
 						},
 						"address": schema.StringAttribute{
 							Description: "IP address.",
@@ -658,6 +656,38 @@ func (r *NetworkInterfaceResource) mapResponseToModel(ctx context.Context, iface
 	}
 }
 
+// aliasType is what TrueNAS calls the family of an IP address.
+func aliasType(address string) string {
+	if strings.Contains(address, ":") {
+		return "INET6"
+	}
+	return "INET"
+}
+
+// addressFamily plans the type of an alias that leaves it out. Keeping the
+// type in the state would be wrong, because aliases are compared by position:
+// an IPv6 address in the place of an IPv4 one would stay INET.
+type addressFamily struct{}
+
+func (addressFamily) Description(context.Context) string {
+	return "Taken from the address if left out."
+}
+
+func (m addressFamily) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (addressFamily) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if !req.ConfigValue.IsNull() {
+		return
+	}
+	var address types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, req.Path.ParentPath().AtName("address"), &address)...)
+	if !address.IsUnknown() {
+		resp.PlanValue = types.StringValue(aliasType(address.ValueString()))
+	}
+}
+
 // aliasesFromList converts a Terraform list of alias objects into the client
 // alias struct slice. Returns ok=false if the list is null/unknown (caller
 // should skip setting the field in that case).
@@ -674,11 +704,12 @@ func aliasesFromList(ctx context.Context, list types.List, diags *diag.Diagnosti
 		obj := elem.(types.Object)
 		attrs := obj.Attributes()
 		alias := truenas.NetworkInterfaceAlias{}
-		if v, ok := attrs["type"].(types.String); ok && !v.IsNull() {
-			alias.Type = v.ValueString()
-		}
 		if v, ok := attrs["address"].(types.String); ok && !v.IsNull() {
 			alias.Address = v.ValueString()
+		}
+		alias.Type = aliasType(alias.Address)
+		if v, ok := attrs["type"].(types.String); ok && !v.IsNull() && !v.IsUnknown() {
+			alias.Type = v.ValueString()
 		}
 		if v, ok := attrs["netmask"].(types.Int64); ok && !v.IsNull() {
 			alias.Netmask = int(v.ValueInt64())

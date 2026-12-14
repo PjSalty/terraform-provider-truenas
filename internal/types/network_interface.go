@@ -56,7 +56,7 @@ type NetworkInterfaceUpdateRequest struct {
 	MTU                 *int                    `json:"mtu,omitempty"`
 	BridgeMembers       []string                `json:"bridge_members,omitzero"`
 	LagProtocol         *string                 `json:"lag_protocol,omitempty"`
-	LagPorts            []string                `json:"lag_ports,omitempty"`
+	LagPorts            []string                `json:"lag_ports,omitzero"`
 	VlanParentInterface *string                 `json:"vlan_parent_interface,omitempty"`
 	VlanTag             *int                    `json:"vlan_tag,omitempty"`
 	VlanPCP             *int                    `json:"vlan_pcp,omitempty"`
