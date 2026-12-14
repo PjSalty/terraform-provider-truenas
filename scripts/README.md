@@ -160,8 +160,9 @@ It needs `qemu-system-x86_64`, `qemu-img`, `socat`, Go and 8 GiB of free
 memory. `image` downloads the installer, checks its SHA-256 and installs
 TrueNAS through the installer's own JSON-RPC API (`cmd/testbox`), so nothing
 is typed on a console. `start` works on overlays, so each run begins from the
-same fresh install, and adds two empty disks for the pool tests and a network
-card without a way out for the interface tests. The box listens on loopback only.
+same fresh install, and adds two empty disks for the pool tests, a network card
+without a way out for the interface tests and an emulated USB tablet to pass on
+to VMs and containers. The box listens on loopback only.
 
 `.github/workflows/acceptance.yml` does the same on GitHub's runners, split
 over six boxes per TrueNAS version with `acc.sh --shard`.

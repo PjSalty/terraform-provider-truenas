@@ -10,8 +10,9 @@
 # of free memory. The box listens on https://127.0.0.1:8443 only, has a mirrored
 # pool named "test", and its API key is in DIR/api-key. `start` writes to
 # overlays, so every run begins from the same freshly installed system. It adds
-# two empty disks, with the serial numbers spare1 and spare2, and a second
-# network card, with the MAC address 52:54:00:00:00:02, that leads nowhere.
+# two empty disks, with the serial numbers spare1 and spare2, a second network
+# card, with the MAC address 52:54:00:00:00:02, that leads nowhere, and an
+# emulated USB tablet.
 
 set -euo pipefail
 
@@ -66,6 +67,7 @@ boot() {
     args+=(
       -netdev "user,id=net1,net=10.0.3.0/24,ipv6=off,restrict=on"
       -device "virtio-net-pci,netdev=net1,mac=${SPARE_MAC}"
+      -device "qemu-xhci,id=usb" -device "usb-tablet,bus=usb.0" # for tests that pass a USB device on
     )
   fi
   qemu-system-x86_64 "${args[@]}"

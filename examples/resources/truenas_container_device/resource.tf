@@ -39,7 +39,7 @@ resource "truenas_container_device" "dongle" {
   container = truenas_container.web.id
 
   usb = {
-    vendor_id  = "0x1d6b"
+    vendor_id  = "0x051d"
     product_id = "0x0002"
   }
 }
