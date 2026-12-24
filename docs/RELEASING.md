@@ -18,6 +18,15 @@ document is the runbook.
    the static analysis, the docs and examples ratchets, and the acceptance
    coverage ratchet.
 
+   Then dispatch the live acceptance workflow and wait for it to pass:
+
+   ```sh
+   gh workflow run acceptance.yml --repo PjSalty/terraform-provider-truenas --ref main
+   ```
+
+   It builds throwaway VMs for the newest stable release of every fully
+   supported TrueNAS line, discovered from upstream update metadata.
+
    Then run the CI workflow on GitHub by hand and wait for it to finish
    green:
 

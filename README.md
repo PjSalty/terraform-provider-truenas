@@ -379,7 +379,8 @@ example under `examples/data-sources/<name>/data-source.tf`.
 The acceptance suite runs against a live TrueNAS of each supported line:
 
 - **25.10 and 27.0**, fully supported. Changes to the code are tested on
-  throwaway 25.10 and 27.0 VMs on GitHub's runners, see
+  throwaway VMs running the newest stable release of each line, discovered
+  from TrueNAS's update metadata on GitHub's runners, see
   [scripts/README.md](scripts/README.md#a-throwaway-test-box). TrueNAS 27.0
   is the release that was in beta as 26.0. It removes the REST API, so the
   v1.x line cannot work there at all.

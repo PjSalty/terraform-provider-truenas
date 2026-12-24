@@ -73,16 +73,25 @@ bottom regardless of overall outcome.
 
 ## Pre-tag checklist
 
-Before tagging a release, run:
+Before tagging a release, dispatch the live acceptance workflow on `main`
+and wait for it to pass:
 
 ```sh
-./scripts/acc.sh                  # full six-stage pipeline
+gh workflow run acceptance.yml --repo PjSalty/terraform-provider-truenas --ref main
 ```
 
-A green run end-to-end means every layer that the static invariants
-gate plus every behavioral test that touches the live TrueNAS has
-passed against your test VM. The full log is saved to `acc-*.log` in
-case you want to attach it to a release note.
+The workflow reads TrueNAS's update metadata and builds a throwaway VM for
+the newest stable release on every fully supported line (currently 25.10
+and 27.0), so a new patch release needs no edit here. A green run means
+every shard passed on each of those boxes. The weekly schedule runs the
+same check even when the provider has not changed.
+
+For one local box, `./scripts/acc.sh` still runs the full six-stage
+pipeline:
+
+```sh
+./scripts/acc.sh
+```
 
 ## Safety rail: never against production
 
@@ -143,7 +152,7 @@ No TrueNAS to test against? On Linux with KVM, this builds one and runs the
 suite on it:
 
 ```sh
-./scripts/testbox-vm.sh image 27.0.0 ~/testbox   # once per version
+./scripts/testbox-vm.sh image 27.0.1 ~/testbox   # once per version
 ./scripts/testbox-vm.sh start ~/testbox          # a fresh copy
 
 export TRUENAS_URL=https://127.0.0.1:8443
@@ -157,15 +166,17 @@ export TRUENAS_TEST_IFACE=52:54:00:00:00:02
 ```
 
 It needs `qemu-system-x86_64`, `qemu-img`, `socat`, Go and 8 GiB of free
-memory. `image` downloads the installer, checks its SHA-256 and installs
-TrueNAS through the installer's own JSON-RPC API (`cmd/testbox`), so nothing
-is typed on a console. `start` works on overlays, so each run begins from the
-same fresh install, and adds two empty disks for the pool tests, a network card
+memory. `image` resolves the release and its SHA-256 from TrueNAS's update
+metadata (`cmd/testbox resolve`), downloads the installer, checks its SHA-256
+and installs TrueNAS through the installer's own JSON-RPC API, so nothing is
+typed on a console. `start` works on overlays, so each run begins from the same
+fresh install, and adds two empty disks for the pool tests, a network card
 without a way out for the interface tests and an emulated USB tablet to pass on
 to VMs and containers. The box listens on loopback only.
 
-`.github/workflows/acceptance.yml` does the same on GitHub's runners, split
-over six boxes per TrueNAS version with `acc.sh --shard`.
+`.github/workflows/acceptance.yml` does the same on GitHub's runners and runs
+every fully supported TrueNAS line at its newest stable release (discovered
+from upstream metadata), split over six boxes per version with `acc.sh --shard`.
 
 ## Upstream API drift
 
