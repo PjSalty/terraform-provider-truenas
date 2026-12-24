@@ -207,7 +207,7 @@ Tag `vX.Y.Z` on `main` to trigger goreleaser in CI. The release job:
 4. Publishes a GitHub release with changelog, SBOMs, signatures, and
    `terraform-registry-manifest.json`.
 
-See [`.goreleaser.yml`](../.goreleaser.yml) for the full config.
+See [`.goreleaser.yml`](../../.goreleaser.yml) for the full config.
 
 ## Further reading
 
