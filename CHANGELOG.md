@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Acceptance tests now run against throwaway VMs of the newest stable release
+  on every fully supported TrueNAS line, discovered from upstream update
+  metadata. A weekly run catches new upstream releases, and no standing test
+  VMs or CI API keys are needed.
+
 ## [3.6.0] - 2026-12-23
 
 ### Upgrade notes
