@@ -1,6 +1,9 @@
 name: Acceptance
 
-# The live suite against real TrueNAS systems, one throwaway VM per job. It
+# The live suite against real TrueNAS systems, one throwaway VM per job. Each
+# run finds the newest stable release of every fully supported TrueNAS line from
+# upstream's update metadata, so patch releases need no edit here. A weekly run
+# catches a new upstream release while this repository is unchanged. The suite
 # needs no secret and no test box, so it runs on pull requests from forks too.
 
 on:
@@ -17,6 +20,8 @@ on:
   pull_request:
     branches: [main]
     paths: *paths
+  schedule:
+    - cron: '17 4 * * 0'
   workflow_dispatch:
 
 permissions:
@@ -27,14 +32,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  versions:
+    name: discover supported versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      versions: ${{ steps.discover.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - id: discover
+        run: echo "versions=$(go run ./cmd/testbox releases)" >> "${GITHUB_OUTPUT}"
+
   image:
     name: image (${{ matrix.version }})
+    needs: versions
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        version: &versions ['25.10.8', '27.0.0']
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,13 +83,13 @@ jobs:
 
   acceptance:
     name: acceptance (${{ matrix.version }}, ${{ matrix.shard }}/6)
-    needs: image
+    needs: [versions, image]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        version: *versions
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
         shard: [0, 1, 2, 3, 4, 5]
     env:
       TRUENAS_URL: https://127.0.0.1:8443

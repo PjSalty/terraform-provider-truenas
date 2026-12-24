@@ -1,7 +1,9 @@
 // Command testbox turns a machine that booted the TrueNAS installer into a
 // ready acceptance-test box, without a console: it installs TrueNAS, creates
 // the test pool and writes an API key to a file. With -wait it only waits for
-// an installed box to finish booting. scripts/testbox-vm.sh is its caller.
+// an installed box to finish booting. Its `releases` and `resolve` commands
+// read TrueNAS's release metadata for the acceptance matrix.
+// scripts/testbox-vm.sh is its caller.
 package main
 
 import (
@@ -38,6 +40,9 @@ func main() {
 }
 
 func run() error {
+	if len(os.Args) > 1 && (os.Args[1] == "releases" || os.Args[1] == "resolve") {
+		return printQuery(os.Args[1:])
+	}
 	keyFile := flag.String("key-file", "", "file the API key is written to, or read from with -wait")
 	wait := flag.Bool("wait", false, "only wait until the installed box is ready")
 	timeout := flag.Duration("timeout", 40*time.Minute, "give up after this long")

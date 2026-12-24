@@ -2,7 +2,7 @@
 #
 # scripts/testbox-vm.sh, a throwaway TrueNAS VM for the acceptance tests.
 #
-#   ./scripts/testbox-vm.sh image 27.0.0 DIR  # install TrueNAS once, into DIR
+#   ./scripts/testbox-vm.sh image 27.0.1 DIR  # install TrueNAS once, into DIR
 #   ./scripts/testbox-vm.sh start DIR         # boot a copy of it, wait until ready
 #   ./scripts/testbox-vm.sh stop DIR          # throw that copy away
 #
@@ -17,7 +17,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DOWNLOADS=https://download.sys.truenas.net
 DISKS=(boot data1 data2)
 SPARE_DISKS=(spare1 spare2) # for tests that create a pool
 SPARE_MAC=52:54:00:00:00:02 # for tests that change a network interface
@@ -25,18 +24,23 @@ VM_DIR="" # files of the VM being started, for on_failure
 
 die() { echo "testbox-vm: $*" >&2; exit 1; }
 
-# release VERSION: sets iso_url and iso_sha256. Add a version here and to the
-# matrix in .github/workflows/acceptance.yml.
+# release VERSION: sets iso_url and iso_sha256 from TrueNAS's release metadata.
+# A patch release needs no edit here: only fully supported stable lines are
+# accepted. Unlike a hand-pinned hash this trusts the official HTTPS origin end
+# to end, which is enough for a throwaway VM that holds no secret.
 release() {
-  case "$1" in
-    25.10.8)
-      iso_url=${DOWNLOADS}/TrueNAS-SCALE-Goldeye/25.10.8/TrueNAS-SCALE-25.10.8.iso
-      iso_sha256=af5c8cea73d6258429aa0cad4b1a30732bd85db36b1ce9ce14a55be8f419d7bc ;;
-    27.0.0)
-      iso_url=${DOWNLOADS}/TrueNAS-27/27.0.0/TrueNAS-27.0.0.iso
-      iso_sha256=82654bb3c0b86fd548c7e38ae4cfbdf74f3d47311c9d33c7ecac7e6d20ff6a06 ;;
-    *) die "unknown TrueNAS version '$1', see release() in $0" ;;
-  esac
+  local resolved
+  local -a lines
+  resolved=$(cd "${ROOT}" && go run ./cmd/testbox resolve "$1") ||
+    die "cannot resolve TrueNAS version '$1'"
+  mapfile -t lines <<<"${resolved}"
+  [ "${#lines[@]}" -eq 2 ] || die "bad release metadata for TrueNAS '$1'"
+  iso_url=${lines[0]}
+  iso_sha256=${lines[1]}
+  [[ "${iso_url}" =~ ^https://download\.sys\.truenas\.net/[A-Za-z0-9._/-]+\.iso$ ]] ||
+    die "unexpected ISO URL for TrueNAS '$1'"
+  [[ "${iso_sha256}" =~ ^[0-9a-f]{64}$ ]] ||
+    die "bad SHA-256 for TrueNAS '$1'"
 }
 
 # boot VMDIR [ISO]: start the VM in the background with the disks in VMDIR. An
